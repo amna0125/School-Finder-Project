@@ -1,8 +1,8 @@
 {
- "generated": "2026-11-18T21:21:01+00:00",
+ "generated": "2026-11-25T21:16:45+00:00",
  "dbt_version": "1.12.7",
  "adapter": "duckdb",
- "elapsed": 3.550779342651367,
+ "elapsed": 1.6627449989318848,
  "nodes": [
   {
    "id": "source.school_finder.raw.Approach_codes",
@@ -110,6 +110,22 @@
    "status": "success",
    "sql": "-- Bronze: the saved register responses, unpacked only as far as needed.\n-- Names, e-mail addresses and phone numbers in the source are deliberately NOT selected.\nselect\n    sid                                                         as school_unit_code,\n    retrieved_at,\n    resp.data.attributes.displayName                            as display_name,\n    resp.data.attributes.schoolName                             as school_name,\n    resp.data.attributes.municipalityCode                       as municipality_code,\n    resp.data.attributes.url                                    as website,\n    resp.data.attributes.schoolTypes                            as school_types,\n    resp.data.attributes.schoolTypeProperties.gr.grades         as gr_grades,\n    resp.data.attributes.addresses                              as addresses,\n    resp.included.attributes.organizerType                      as organizer_type,\n    resp.included.attributes.displayName                        as organizer_name\nfrom {{ source('register', 'register_responses') }}",
    "path": "models/bronze/brz_register.sql"
+  },
+  {
+   "id": "model.school_finder.brz_salsa",
+   "name": "brz_salsa",
+   "layer": "bronze",
+   "kind": "model",
+   "materialized": "view",
+   "description": "",
+   "depends_on": [
+    "source.school_finder.salsa.salsa_by_school"
+   ],
+   "columns": 0,
+   "rows": 6381,
+   "status": "success",
+   "sql": "-- Bronze: SALSA rows as downloaded from SIRIS, all text.\nselect * from {{ source('salsa', 'salsa_by_school') }}",
+   "path": "models/bronze/brz_salsa.sql"
   },
   {
    "id": "model.school_finder.brz_school_setting",
@@ -317,6 +333,21 @@
    "path": "seeds/review_labels.csv"
   },
   {
+   "id": "source.school_finder.salsa.salsa_by_school",
+   "name": "salsa_by_school",
+   "layer": "source",
+   "kind": "source",
+   "materialized": null,
+   "description": "Skolverket SALSA (SIRIS) for county year 9 schools, 1998–2025, downloaded 2026-11-25. One SIRIS report per school code, so renamed schools keep their code.",
+   "depends_on": [],
+   "columns": 0,
+   "rows": null,
+   "status": null,
+   "sql": "",
+   "path": "models/bronze/_sources.yml",
+   "source": "salsa"
+  },
+  {
    "id": "model.school_finder.school_approach",
    "name": "school_approach",
    "layer": "gold",
@@ -352,6 +383,40 @@
    "status": "success",
    "sql": "-- Gold: one wide row per school. This is what the finder filters and scores in the browser.\nwith m as (\n    select\n        school_id,\n        {% for k in ['teachers','merit9','np6','np9','pass9','pass6','ptr','elig'] %}\n        max(value) filter (where metric_key = '{{ k }}')        as {{ k }},\n        max(value_status) filter (where metric_key = '{{ k }}') as {{ k }}_status,\n        {% endfor %}\n        max(period) filter (where metric_key = 'teachers')      as teachers_period\n    from {{ ref('fct_school_metrics') }}\n    group by 1\n),\nap as (\n    select school_id,\n           list(distinct category order by category) as approach_categories,\n           count(*)                                    as approach_codes\n    from {{ ref('school_approach') }}\n    group by 1\n),\ngreen as (\n    select school_id, value as green_level, green_pct\n    from {{ ref('school_setting') }} where feature = 'green_space_300m'\n),\nfritids as (\n    select school_id, value as fritidshem\n    from {{ ref('school_setting') }} where feature = 'fritidshem_registered'\n),\nhappy as (\n    select school_id, positive_pct as parents_satisfied_pct\n    from {{ ref('school_survey') }}\n    where respondent_group = 'parents' and theme_key = 'sat'\n)\nselect\n    s.school_id,\n    s.school_name,\n    s.municipality_name,\n    s.address,\n    -- Coordinates outside the county are source errors: the school stays in the list, but not on the map.\n    case when s.latitude_raw between 58.6 and 60.4 and s.longitude_raw between 17.0 and 19.6 then s.latitude_raw end  as latitude,\n    case when s.latitude_raw between 58.6 and 60.4 and s.longitude_raw between 17.0 and 19.6 then s.longitude_raw end as longitude,\n    s.organizer_type,\n    s.organizer_name,\n    s.grades,\n    s.grades_label,\n    s.website,\n    l.review_state,\n    coalesce(ap.approach_categories, []::varchar[]) as approach_categories,\n    coalesce(ap.approach_codes, 0)                  as approach_codes,\n    green.green_level,\n    green.green_pct,\n    fritids.fritidshem,\n    happy.parents_satisfied_pct,\n    m.* exclude (school_id)\nfrom {{ ref('stg_schools') }} s\nleft join {{ ref('stg_review_labels') }} l using (school_id)\nleft join m using (school_id)\nleft join ap using (school_id)\nleft join green using (school_id)\nleft join fritids using (school_id)\nleft join happy using (school_id)",
    "path": "models/gold/school_card.sql"
+  },
+  {
+   "id": "model.school_finder.school_salsa",
+   "name": "school_salsa",
+   "layer": "gold",
+   "kind": "model",
+   "materialized": "external",
+   "description": "One row per year 9 school with SALSA: merit and pass residuals averaged over the latest three SALSA years, plus the latest year's actual, expected and background values.",
+   "depends_on": [
+    "model.school_finder.stg_salsa",
+    "model.school_finder.stg_schools"
+   ],
+   "columns": 5,
+   "rows": 349,
+   "status": "success",
+   "sql": "-- Gold: SALSA per school. Headline = merit residual (actual minus model-expected merit points) averaged\n-- over the latest three SALSA years (county-wide latest year and the two before), using whichever of\n-- those years the school has. Latest values come from the school's most recent year in that window.\n-- Only rows from the school's current kommun: a few codes were reused by another school earlier\n-- (84585645 was Djurgårdens Waldorfskola, Stockholm, 2016–18; Hagaskolan, Solna, since 2019).\n-- Band: ±10 merit points (about 4 grade steps) counts as \"about as expected\" (project rule, 25 Nov).\nwith s as (\n    select sa.*, sc.municipality_name as kommun\n    from {{ ref('stg_salsa') }} sa\n    join {{ ref('stg_schools') }} sc\n      on sc.school_id = sa.school_id and lower(sc.municipality_name) = lower(sa.municipality_name)\n),\nwin as (\n    select * from (select s.*, max(year) over () as latest_year from s)\n    where year between latest_year - 2 and latest_year\n),\nagg as (\n    select\n        school_id,\n        any_value(kommun)                                             as municipality_name,\n        max(latest_year)                                              as latest_salsa_year,\n        count(*)                                                      as years_used,\n        min(year)                                                     as first_year_used,\n        round(avg(merit_residual), 1)                                 as merit_residual_3yr,\n        round(avg(pass_residual), 1)                                  as pass_residual_3yr,\n        max(year)                                                     as year,\n        arg_max(merit_actual, year)                                   as merit_actual,\n        arg_max(merit_expected, year)                                 as merit_expected,\n        arg_max(merit_residual, year)                                 as merit_residual,\n        arg_max(pass_actual, year)                                    as pass_actual,\n        arg_max(pass_expected, year)                                  as pass_expected,\n        arg_max(pass_residual, year)                                  as pass_residual,\n        arg_max(parents_education, year)                              as parents_education,\n        arg_max(newly_arrived_pct, year)                              as newly_arrived_pct,\n        arg_max(boys_pct, year)                                       as boys_pct\n    from win\n    group by school_id\n)\nselect\n    *,\n    case when merit_residual_3yr >= 10 then 'above'\n         when merit_residual_3yr <= -10 then 'below'\n         else 'as_expected' end                                       as band,\n    -- rank 1 = furthest above expected; ties share a rank\n    rank() over (partition by municipality_name order by merit_residual_3yr desc) as kommun_rank,\n    count(*) over (partition by municipality_name)                    as kommun_schools,\n    -- share of county SALSA schools with a lower 3-year residual, percent\n    round(100.0 * (rank() over (order by merit_residual_3yr) - 1) / greatest(count(*) over () - 1, 1)) as county_pct_below\nfrom agg",
+   "path": "models/gold/school_salsa.sql"
+  },
+  {
+   "id": "model.school_finder.school_salsa_history",
+   "name": "school_salsa_history",
+   "layer": "gold",
+   "kind": "model",
+   "materialized": "external",
+   "description": "SALSA per school and year from 2016: actual, model-expected and residual merit value and pass share.",
+   "depends_on": [
+    "model.school_finder.stg_salsa",
+    "model.school_finder.stg_schools"
+   ],
+   "columns": 1,
+   "rows": 3006,
+   "status": "success",
+   "sql": "-- Gold: SALSA by school and year for the trend charts, from 2016 (SALSA's current background model;\n-- earlier years used foreign background instead of newly arrived pupils). Same kommun rule as school_salsa.\n-- period uses the site's school-year format: SALSA 2025 = spring 2025 = '2024/25'.\nselect\n    sa.school_id,\n    sa.year,\n    (sa.year - 1)::varchar || '/' || right(sa.year::varchar, 2)  as period,\n    sa.merit_actual,\n    sa.merit_expected,\n    sa.merit_residual,\n    sa.pass_actual,\n    sa.pass_expected,\n    sa.pass_residual\nfrom {{ ref('stg_salsa') }} sa\njoin {{ ref('stg_schools') }} sc\n  on sc.school_id = sa.school_id and lower(sc.municipality_name) = lower(sa.municipality_name)\nwhere sa.year >= 2016",
+   "path": "models/gold/school_salsa_history.sql"
   },
   {
    "id": "model.school_finder.school_setting",
@@ -448,6 +513,22 @@
    "status": "success",
    "sql": "-- Silver: the manual review outcome per school (from the review ledger seed).\nselect school_id, review_state, batch_reference\nfrom {{ ref('review_labels') }}",
    "path": "models/silver/stg_review_labels.sql"
+  },
+  {
+   "id": "model.school_finder.stg_salsa",
+   "name": "stg_salsa",
+   "layer": "silver",
+   "kind": "model",
+   "materialized": "table",
+   "description": "Skolverket SALSA per school code and year (1998–2025): background factors and actual, expected and residual results for year 9.",
+   "depends_on": [
+    "model.school_finder.brz_salsa"
+   ],
+   "columns": 6,
+   "rows": 6381,
+   "status": "success",
+   "sql": "-- Silver: SALSA typed. SIRIS uses comma decimals and '-' for no value.\n-- Residual = actual - expected (model-based on parents' education, newly arrived and boys).\n{% set num = ['parents_education', 'newly_arrived_pct', 'born_abroad_pct', 'foreign_background_pct', 'boys_pct',\n              'pass_actual', 'pass_expected', 'pass_residual', 'merit_actual', 'merit_expected', 'merit_residual'] %}\nselect\n    school_unit_code                as school_id,\n    cast(year as integer)           as year,\n    municipality_name,\n    siris_school_name,\n    case organiser when 'Kom.' then 'municipal' when 'Ensk.' then 'independent' end as organizer_type,\n    {%- for c in num %}\n    try_cast(replace(nullif(trim({{ c }}), '-'), ',', '.') as double) as {{ c }}{{ ',' if not loop.last }}\n    {%- endfor %}\nfrom {{ ref('brz_salsa') }}",
+   "path": "models/silver/stg_salsa.sql"
   },
   {
    "id": "model.school_finder.stg_school_setting",
@@ -564,6 +645,15 @@
  ],
  "tests": [
   {
+   "name": "assert_reviewed_claims_have_codes",
+   "kind": "singular",
+   "column": null,
+   "on": [
+    "model.school_finder.school_card"
+   ],
+   "status": "pass"
+  },
+  {
    "name": "assert_762_schools",
    "kind": "singular",
    "column": null,
@@ -573,11 +663,220 @@
    "status": "pass"
   },
   {
-   "name": "assert_reviewed_claims_have_codes",
-   "kind": "singular",
+   "name": "unique_stg_schools_school_id",
+   "kind": "unique",
+   "column": "school_id",
+   "on": [
+    "model.school_finder.stg_schools"
+   ],
+   "status": "pass"
+  },
+  {
+   "name": "not_null_stg_schools_school_id",
+   "kind": "not_null",
+   "column": "school_id",
+   "on": [
+    "model.school_finder.stg_schools"
+   ],
+   "status": "pass"
+  },
+  {
+   "name": "not_null_stg_schools_municipality_name",
+   "kind": "not_null",
+   "column": "municipality_name",
+   "on": [
+    "model.school_finder.stg_schools"
+   ],
+   "status": "pass"
+  },
+  {
+   "name": "accepted_values_stg_schools_organizer_type__municipal__independent",
+   "kind": "accepted_values",
+   "column": "organizer_type",
+   "on": [
+    "model.school_finder.stg_schools"
+   ],
+   "status": "pass"
+  },
+  {
+   "name": "not_null_stg_statistics_value_status",
+   "kind": "not_null",
+   "column": "value_status",
+   "on": [
+    "model.school_finder.stg_statistics"
+   ],
+   "status": "pass"
+  },
+  {
+   "name": "accepted_values_stg_statistics_value_status__reported__estimate__few_pupils__rounded__teachers_excluded__not_reported",
+   "kind": "accepted_values",
+   "column": "value_status",
+   "on": [
+    "model.school_finder.stg_statistics"
+   ],
+   "status": "pass"
+  },
+  {
+   "name": "not_null_stg_statistics_period",
+   "kind": "not_null",
+   "column": "period",
+   "on": [
+    "model.school_finder.stg_statistics"
+   ],
+   "status": "pass"
+  },
+  {
+   "name": "unique_stg_review_labels_school_id",
+   "kind": "unique",
+   "column": "school_id",
+   "on": [
+    "model.school_finder.stg_review_labels"
+   ],
+   "status": "pass"
+  },
+  {
+   "name": "not_null_stg_review_labels_school_id",
+   "kind": "not_null",
+   "column": "school_id",
+   "on": [
+    "model.school_finder.stg_review_labels"
+   ],
+   "status": "pass"
+  },
+  {
+   "name": "relationships_stg_review_labels_school_id__school_id__ref_stg_schools_",
+   "kind": "relationships",
+   "column": "school_id",
+   "on": [
+    "model.school_finder.stg_schools",
+    "model.school_finder.stg_review_labels"
+   ],
+   "status": "pass"
+  },
+  {
+   "name": "unique_stg_approach_codes_code_id",
+   "kind": "unique",
+   "column": "code_id",
+   "on": [
+    "model.school_finder.stg_approach_codes"
+   ],
+   "status": "pass"
+  },
+  {
+   "name": "not_null_stg_approach_codes_code_id",
+   "kind": "not_null",
+   "column": "code_id",
+   "on": [
+    "model.school_finder.stg_approach_codes"
+   ],
+   "status": "pass"
+  },
+  {
+   "name": "accepted_values_stg_approach_codes_coding_level__E__S",
+   "kind": "accepted_values",
+   "column": "coding_level",
+   "on": [
+    "model.school_finder.stg_approach_codes"
+   ],
+   "status": "pass"
+  },
+  {
+   "name": "not_null_stg_approach_codes_quoted_text",
+   "kind": "not_null",
+   "column": "quoted_text",
+   "on": [
+    "model.school_finder.stg_approach_codes"
+   ],
+   "status": "pass"
+  },
+  {
+   "name": "relationships_stg_approach_codes_school_id__school_id__ref_stg_schools_",
+   "kind": "relationships",
+   "column": "school_id",
+   "on": [
+    "model.school_finder.stg_schools",
+    "model.school_finder.stg_approach_codes"
+   ],
+   "status": "pass"
+  },
+  {
+   "name": "accepted_values_stg_survey_respondent_group__parents__ak5__ak8",
+   "kind": "accepted_values",
+   "column": "respondent_group",
+   "on": [
+    "model.school_finder.stg_survey"
+   ],
+   "status": "pass"
+  },
+  {
+   "name": "not_null_stg_salsa_school_id",
+   "kind": "not_null",
+   "column": "school_id",
+   "on": [
+    "model.school_finder.stg_salsa"
+   ],
+   "status": "pass"
+  },
+  {
+   "name": "not_null_stg_salsa_year",
+   "kind": "not_null",
+   "column": "year",
+   "on": [
+    "model.school_finder.stg_salsa"
+   ],
+   "status": "pass"
+  },
+  {
+   "name": "value_between_stg_salsa_year__2030__1998",
+   "kind": "value_between",
+   "column": "year",
+   "on": [
+    "model.school_finder.stg_salsa"
+   ],
+   "status": "pass"
+  },
+  {
+   "name": "accepted_values_stg_salsa_organizer_type__municipal__independent",
+   "kind": "accepted_values",
+   "column": "organizer_type",
+   "on": [
+    "model.school_finder.stg_salsa"
+   ],
+   "status": "pass"
+  },
+  {
+   "name": "value_between_stg_salsa_merit_actual__340__0",
+   "kind": "value_between",
+   "column": "merit_actual",
+   "on": [
+    "model.school_finder.stg_salsa"
+   ],
+   "status": "pass"
+  },
+  {
+   "name": "value_between_stg_salsa_pass_actual__100__0",
+   "kind": "value_between",
+   "column": "pass_actual",
+   "on": [
+    "model.school_finder.stg_salsa"
+   ],
+   "status": "pass"
+  },
+  {
+   "name": "value_between_stg_salsa_parents_education__3__1",
+   "kind": "value_between",
+   "column": "parents_education",
+   "on": [
+    "model.school_finder.stg_salsa"
+   ],
+   "status": "pass"
+  },
+  {
+   "name": "unique_combination_stg_salsa_school_id__year",
+   "kind": "unique_combination",
    "column": null,
    "on": [
-    "model.school_finder.school_card"
+    "model.school_finder.stg_salsa"
    ],
    "status": "pass"
   },
@@ -783,148 +1082,85 @@
    "status": "pass"
   },
   {
-   "name": "unique_stg_schools_school_id",
+   "name": "unique_school_salsa_school_id",
    "kind": "unique",
    "column": "school_id",
    "on": [
-    "model.school_finder.stg_schools"
+    "model.school_finder.school_salsa"
    ],
    "status": "pass"
   },
   {
-   "name": "not_null_stg_schools_school_id",
+   "name": "not_null_school_salsa_school_id",
    "kind": "not_null",
    "column": "school_id",
    "on": [
-    "model.school_finder.stg_schools"
+    "model.school_finder.school_salsa"
    ],
    "status": "pass"
   },
   {
-   "name": "not_null_stg_schools_municipality_name",
-   "kind": "not_null",
-   "column": "municipality_name",
-   "on": [
-    "model.school_finder.stg_schools"
-   ],
-   "status": "pass"
-  },
-  {
-   "name": "accepted_values_stg_schools_organizer_type__municipal__independent",
-   "kind": "accepted_values",
-   "column": "organizer_type",
-   "on": [
-    "model.school_finder.stg_schools"
-   ],
-   "status": "pass"
-  },
-  {
-   "name": "not_null_stg_statistics_value_status",
-   "kind": "not_null",
-   "column": "value_status",
-   "on": [
-    "model.school_finder.stg_statistics"
-   ],
-   "status": "pass"
-  },
-  {
-   "name": "accepted_values_stg_statistics_value_status__reported__estimate__few_pupils__rounded__teachers_excluded__not_reported",
-   "kind": "accepted_values",
-   "column": "value_status",
-   "on": [
-    "model.school_finder.stg_statistics"
-   ],
-   "status": "pass"
-  },
-  {
-   "name": "not_null_stg_statistics_period",
-   "kind": "not_null",
-   "column": "period",
-   "on": [
-    "model.school_finder.stg_statistics"
-   ],
-   "status": "pass"
-  },
-  {
-   "name": "unique_stg_review_labels_school_id",
-   "kind": "unique",
-   "column": "school_id",
-   "on": [
-    "model.school_finder.stg_review_labels"
-   ],
-   "status": "pass"
-  },
-  {
-   "name": "not_null_stg_review_labels_school_id",
-   "kind": "not_null",
-   "column": "school_id",
-   "on": [
-    "model.school_finder.stg_review_labels"
-   ],
-   "status": "pass"
-  },
-  {
-   "name": "relationships_stg_review_labels_school_id__school_id__ref_stg_schools_",
+   "name": "relationships_school_salsa_school_id__school_id__ref_school_card_",
    "kind": "relationships",
    "column": "school_id",
    "on": [
-    "model.school_finder.stg_schools",
-    "model.school_finder.stg_review_labels"
+    "model.school_finder.school_card",
+    "model.school_finder.school_salsa"
    ],
    "status": "pass"
   },
   {
-   "name": "unique_stg_approach_codes_code_id",
-   "kind": "unique",
-   "column": "code_id",
+   "name": "value_between_school_salsa_years_used__3__1",
+   "kind": "value_between",
+   "column": "years_used",
    "on": [
-    "model.school_finder.stg_approach_codes"
+    "model.school_finder.school_salsa"
    ],
    "status": "pass"
   },
   {
-   "name": "not_null_stg_approach_codes_code_id",
+   "name": "not_null_school_salsa_merit_residual_3yr",
    "kind": "not_null",
-   "column": "code_id",
+   "column": "merit_residual_3yr",
    "on": [
-    "model.school_finder.stg_approach_codes"
+    "model.school_finder.school_salsa"
    ],
    "status": "pass"
   },
   {
-   "name": "accepted_values_stg_approach_codes_coding_level__E__S",
+   "name": "accepted_values_school_salsa_band__above__as_expected__below",
    "kind": "accepted_values",
-   "column": "coding_level",
+   "column": "band",
    "on": [
-    "model.school_finder.stg_approach_codes"
+    "model.school_finder.school_salsa"
    ],
    "status": "pass"
   },
   {
-   "name": "not_null_stg_approach_codes_quoted_text",
-   "kind": "not_null",
-   "column": "quoted_text",
+   "name": "value_between_school_salsa_county_pct_below__100__0",
+   "kind": "value_between",
+   "column": "county_pct_below",
    "on": [
-    "model.school_finder.stg_approach_codes"
+    "model.school_finder.school_salsa"
    ],
    "status": "pass"
   },
   {
-   "name": "relationships_stg_approach_codes_school_id__school_id__ref_stg_schools_",
+   "name": "relationships_school_salsa_history_school_id__school_id__ref_school_card_",
    "kind": "relationships",
    "column": "school_id",
    "on": [
-    "model.school_finder.stg_schools",
-    "model.school_finder.stg_approach_codes"
+    "model.school_finder.school_card",
+    "model.school_finder.school_salsa_history"
    ],
    "status": "pass"
   },
   {
-   "name": "accepted_values_stg_survey_respondent_group__parents__ak5__ak8",
-   "kind": "accepted_values",
-   "column": "respondent_group",
+   "name": "unique_combination_school_salsa_history_school_id__year",
+   "kind": "unique_combination",
+   "column": null,
    "on": [
-    "model.school_finder.stg_survey"
+    "model.school_finder.school_salsa_history"
    ],
    "status": "pass"
   }

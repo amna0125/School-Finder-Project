@@ -78,6 +78,7 @@ export function ComparePage() {
               <TrendBig title="National tests, year 6" sch={sch} k="np6" unit="" dec={1} county={c.np6} />
               <TrendBig title="National tests, year 9" sch={sch} k="np9" unit="" dec={1} county={c.np9} />
               <TrendBig title="Merit rating, year 9" sch={sch} k="merit9" unit="" dec={0} county={c.merit9} />
+              <TrendBig title="Merit vs expected for its pupils, year 9 (dashed line = as expected)" sch={sch} k="salsa_gap" unit="" dec={0} county={0} refLabel="As expected (0)" />
             </div></section>
           <section className="sec"><div className="sec-h"><h2>What families say</h2><div className="seg inline" role="group" aria-label="Whose answers">
             {(Object.keys(SVWHO) as (keyof typeof SVWHO)[]).map(k => <button key={k} type="button" aria-pressed={k === who} onClick={() => setWho(k)}>{SVWHO[k]}</button>)}</div></div>

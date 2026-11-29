@@ -569,3 +569,24 @@ h1,h2,h3{text-wrap:balance;margin:0;letter-spacing:-.015em}
 .themebtn:hover{background:var(--sunk);color:var(--ink)}
 .themebtn .ic{width:18px;height:18px}
 @media (max-width:640px){.themebtn{margin-left:-4px;width:34px;height:34px}}
+
+/* SALSA card (school page): results compared with similar pupils */
+.salsa{border:1px solid var(--line);border-radius:var(--r-sm);padding:14px 16px;display:grid;gap:8px;margin-bottom:14px}
+.salsa.none{gap:2px}
+.salsa .s-top{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.salsa .s-top .sub-h{margin:0}
+.salsa .s-band{font-size:13px;font-weight:700}
+.salsa .s-big{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.salsa .s-big b{font-size:34px;font-weight:800;letter-spacing:-.03em;line-height:1.1;font-variant-numeric:tabular-nums}
+.salsa .s-big span{font-size:14px;color:var(--muted);font-weight:500}
+.salsa .s-sub,.salsa .s-ae,.salsa .s-rank{font-size:13.5px}
+.salsa .s-ae b,.salsa .s-rank b{font-variant-numeric:tabular-nums}
+.salsa .s-strip{position:relative;height:26px;margin:6px 6px 0;border-bottom:1px solid var(--line2)}
+.salsa .s-zone{position:absolute;top:2px;bottom:0;background:var(--line);opacity:.6;border-radius:3px 3px 0 0}
+.salsa .s-zero{position:absolute;top:0;bottom:-4px;width:0;border-left:1.5px dashed var(--ink);opacity:.45}
+.salsa .s-dot{position:absolute;top:9px;width:9px;height:9px;margin-left:-4.5px;border-radius:50%;background:var(--unk);opacity:.55}
+.salsa .s-dot.me{top:5px;width:16px;height:16px;margin-left:-8px;background:var(--brand);opacity:1;border:2px solid var(--surface);box-shadow:0 0 0 1px var(--brand);z-index:1}
+.salsa .s-axis{display:flex;justify-content:space-between;font-size:11.5px;color:var(--muted);margin:0 6px}
+.c-salsa{font-size:12.5px;color:var(--muted);margin-top:8px}
+.c-salsa b{color:var(--ink);font-variant-numeric:tabular-nums}
+.c-salsa b.above{color:var(--good)}.c-salsa b.below{color:var(--bad)}

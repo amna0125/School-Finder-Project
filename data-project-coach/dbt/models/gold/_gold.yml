@@ -67,3 +67,30 @@ models:
     columns:
       - name: metric_key
         tests: [unique, not_null]
+  - name: school_salsa
+    description: "One row per year 9 school with SALSA: merit and pass residuals averaged over the latest three SALSA years, plus the latest year's actual, expected and background values."
+    columns:
+      - name: school_id
+        tests:
+          - unique
+          - not_null
+          - relationships: {arguments: {to: ref('school_card'), field: school_id}}
+      - name: years_used
+        tests:
+          - value_between: {arguments: {min: 1, max: 3}}
+      - name: merit_residual_3yr
+        tests: [not_null]
+      - name: band
+        tests:
+          - accepted_values: {arguments: {values: ['above', 'as_expected', 'below']}}
+      - name: county_pct_below
+        tests:
+          - value_between: {arguments: {min: 0, max: 100}}
+  - name: school_salsa_history
+    description: "SALSA per school and year from 2016: actual, model-expected and residual merit value and pass share."
+    tests:
+      - unique_combination: {arguments: {columns: ['school_id', 'year']}}
+    columns:
+      - name: school_id
+        tests:
+          - relationships: {arguments: {to: ref('school_card'), field: school_id}}

@@ -13,7 +13,7 @@ const get = (P: Prefs, k: string) => P[k as "teach"] as { m: Mode; min?: number;
 function param(k: string, P: Prefs, hasHome: boolean) {
   if (k === "teach") return P.teach.min + "%+";
   if (k === "happy") return P.happy.min + "%+";
-  if (k === "res") return P.res.yr === "auto" ? "" : "year " + P.res.yr;
+  if (k === "res") return P.res.yr === "auto" ? "" : P.res.yr === "salsa" ? "vs expected" : "year " + P.res.yr;
   if (k === "green") return P.green.lvl === "greener" ? "greener than most" : "";
   if (k === "near") return hasHome ? "within " + P.near.km + " km" : "";
   return "";
@@ -53,7 +53,9 @@ export function Chips({ onPickHome }: { onPickHome: () => void }) {
   const st = k && k !== "__add" ? get(P, k) : null;
   const desc = (k: string) => k.startsWith("ap") ? APD[APRI.find(a => a.k === k)!.cat!] + ". Based on what the school says on its own website."
     : k === "teach" ? `Share of teachers with a teaching degree. County median is ${fmt(D.county.teachers)} %.`
-    : k === "res" ? "National test results above the county median. Schools without year 6 or 9 have no tests to compare."
+    : k === "res" ? (P.res.yr === "salsa"
+        ? "Year 9 merit value at least 10 points above what Skolverket's SALSA model expects for the school's pupils (average of the last 3 years). Only schools with year 9 have this."
+        : "National test results above the county median. Schools without year 6 or 9 have no tests to compare.")
     : k === "happy" ? `Parents who say they are satisfied with the school overall. County median is ${fmt(svMedian)} %.`
     : k === "green" ? "How much park, forest and grass there is within 300 m of the school, compared with other schools in the county."
     : "Straight-line distance from where you live.";
@@ -113,7 +115,7 @@ export function Chips({ onPickHome }: { onPickHome: () => void }) {
               {k === "res" && (
                 <label className="field"><span>Which tests</span>
                   <select className="sel" value={P.res.yr} onChange={e => setVal(k, "yr", e.target.value)}>
-                    <option value="auto">Year 6, or year 9 if the school has no year 6</option><option value="6">Year 6</option><option value="9">Year 9</option>
+                    <option value="auto">Year 6, or year 9 if the school has no year 6</option><option value="6">Year 6</option><option value="9">Year 9</option><option value="salsa">Year 9, compared with similar pupils</option>
                   </select>
                 </label>
               )}

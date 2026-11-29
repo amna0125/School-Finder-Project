@@ -30,6 +30,7 @@ const GLANCE: GDef[] = [
   { l: "Passed all subjects, year 6", get: s => (s.g.includes(6) ? s.m.pass6?.v : null), unit: " %" },
   { l: "National tests, year 9", get: s => (s.g.includes(9) ? s.m.np9?.v : null), dec: 1 },
   { l: "Merit rating, year 9", get: s => (s.g.includes(9) ? s.m.merit9?.v : null) },
+  { l: "Merit vs expected for its pupils, year 9", get: s => s.salsa?.r3, dec: 1, hint: "SALSA, average of the last 3 years" },
   { l: "Passed all subjects, year 9", get: s => (s.g.includes(9) ? s.m.pass9?.v : null), unit: " %" },
   { l: "Can start upper secondary", get: s => (s.g.includes(9) ? s.m.elig?.v : null), unit: " %" },
   { grp: "What families say", l: "Parents happy overall", get: s => s.sv?.parents?.sat?.pos, unit: " %" },
@@ -105,7 +106,7 @@ function nice(lo: number, hi: number, n = 4) {
   return { a, b, t };
 }
 
-export function TrendBig({ title, sch, k, unit, dec, county }: { title: string; sch: School[]; k: string; unit: string; dec: number; county?: number }) {
+export function TrendBig({ title, sch, k, unit, dec, county, refLabel = "County median, latest year" }: { title: string; sch: School[]; k: string; unit: string; dec: number; county?: number; refLabel?: string }) {
   const [hi, setHi] = useState<number | null>(null);
   const svgRef = useRef<SVGSVGElement>(null);
   const ser = sch.map(s => s.h[k] || null);
@@ -142,7 +143,7 @@ export function TrendBig({ title, sch, k, unit, dec, county }: { title: string; 
           <div className={"ttip " + (X(hi) > W / 2 ? "lft" : "rgt")} style={{ left: `${(X(hi) / W) * 100}%` }}>
             <div className="h">{pers[hi]}</div>
             {sch.map((s, i) => { const v = ser[i]?.[pers[hi]]; return <div key={s.id} className="r"><i style={{ background: col(i) }} /><b>{v == null ? "–" : fmt(v, dec) + unit}</b><span>{short(s.name, 22)}</span></div>; })}
-            {county != null && <div className="r c"><i /><b>{fmt(county, dec)}{unit}</b><span>County median, latest year</span></div>}
+            {county != null && <div className="r c"><i /><b>{fmt(county, dec)}{unit}</b><span>{refLabel}</span></div>}
           </div>
         )}
       </div>

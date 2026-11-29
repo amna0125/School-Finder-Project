@@ -2,6 +2,7 @@ import { useState } from "react";
 import { CmpBtn, Delta, GradeLine, HBar, OrgPill, Stack, SvKey, TrendChart } from "../components/bits";
 import { prName } from "../components/Chips";
 import { Ic } from "../components/Icons";
+import { SalsaCard, SalsaTrend } from "../components/Salsa";
 import { SHORT, SVT, SVWHO } from "../lib/constants";
 import { cap, fmt, fmtDate, km } from "../lib/format";
 import { activePicks, explain, reason } from "../lib/scoring";
@@ -44,13 +45,14 @@ export function SchoolPage({ s }: { s: School }) {
   };
   const svd = s.sv?.[who];
   const trends = [
+    <SalsaTrend key="salsa" s={s} />,
     <TrendChart key="t" title="Qualified teachers" h={s.h.teachers} dec={0} countyV={c.teachers} unit=" %" />,
     <TrendChart key="6" title="National tests, year 6" h={s.h.np6} dec={1} countyV={c.np6} />,
     <TrendChart key="9" title="National tests, year 9" h={s.h.np9} dec={1} countyV={c.np9} />,
     <TrendChart key="m" title="Merit rating, year 9" h={s.h.merit9} dec={0} countyV={c.merit9} />,
     <TrendChart key="p" title="Passed all subjects, year 9" h={s.h.pass9} dec={0} countyV={c.pass9} unit=" %" />,
   ];
-  const hasTrends = ["teachers", "np6", "np9", "merit9", "pass9"].some(k => s.h[k] && Object.keys(s.h[k]).length >= 2);
+  const hasTrends = ["teachers", "np6", "np9", "merit9", "pass9", "salsa_act"].some(k => s.h[k] && Object.keys(s.h[k]).length >= 2);
   return (
     <section id="v-school">
       <div className="inner crumb"><a href="#find"><Ic n="back" />Back to results</a></div>
@@ -70,6 +72,7 @@ export function SchoolPage({ s }: { s: School }) {
       <div className="inner sgrid">
         <div className="stack" style={{ minWidth: 0 }}>
           <section className="sec"><div className="sec-h"><h2>Results</h2></div>
+            <SalsaCard s={s} />
             <div className="twocol">{resYear("6")}{resYear("9")}</div>
             {(s.g.includes(6) || s.g.includes(9)) && <div><div className="sub-h">Outcomes</div>
               {s.g.includes(6) && <HBar label="Passed all, yr 6" v={s.m.pass6?.v} max={100} med={c.pass6} unit=" %" dec={0} na={reason(s.m.pass6?.st)} />}

@@ -1,6 +1,12 @@
 export type Status = "ok" | "rounded" | "few" | "none";
 export interface Metric { v: number | null; p: string | null; st: Status }
 export interface Approach { cat: string; sub: string | null; lvl: "E" | "S"; q: string; url: string | null; date: string | null }
+/** SALSA (Skolverket): year 9 merit value compared with what the model expects for these pupils. */
+export interface Salsa {
+  r3: number; band: "above" | "as_expected" | "below"; years: number; first: number; year: number;
+  act: number | null; exp: number | null; res: number | null;
+  rank: number; n: number; pctBelow: number;
+}
 export interface Fact { v: string; q?: string | null; date?: string | null }
 export interface SurveyTheme { pos: number; mid: number; neg: number; n: number | null }
 export type SurveyGroup = Partial<Record<"sat" | "safe" | "sup" | "insp" | "calm", SurveyTheme>>;
@@ -14,6 +20,7 @@ export interface School {
   set: { green?: string; greenPct?: number } & Record<string, Fact | string | number | undefined>;
   h: Record<string, Record<string, number>>;
   sv?: Partial<Record<"parents" | "ak5" | "ak8", SurveyGroup>>;
+  salsa?: Salsa;
 }
 export interface Data {
   schools: School[];
@@ -27,7 +34,7 @@ export interface Data {
 export type Mode = 0 | 1 | 2;
 export interface Prefs {
   teach: { m: Mode; min: number };
-  res: { m: Mode; yr: "auto" | "6" | "9" };
+  res: { m: Mode; yr: "auto" | "6" | "9" | "salsa" };
   happy: { m: Mode; min: number };
   green: { m: Mode; lvl: "typical" | "greener" };
   near: { m: Mode; km: number };

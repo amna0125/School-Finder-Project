@@ -5,6 +5,7 @@ import { useApp } from "../lib/store";
 import type { Result } from "../lib/types";
 import { CmpBtn, Delta, GradeLine, OrgPill } from "./bits";
 import { Ic } from "./Icons";
+import { BAND, gapText } from "./Salsa";
 
 /** The small school card that opens over the map or chart when a dot is clicked. */
 export function Preview({ r, onClose }: { r: Result; onClose: () => void }) {
@@ -30,6 +31,7 @@ export function Preview({ r, onClose }: { r: Result; onClose: () => void }) {
           <div className="fig"><dt>{y ? "National tests, year " + y : "National tests"}</dt><dd>{res?.v != null ? <><span className="v">{fmt(res.v, 1)}</span><Delta v={res.v} c={D.county["np" + y]} d={1} /></> : <span className="na">{y ? reason(res?.st) : "Not tested"}</span>}</dd></div>
           <div className="fig"><dt>Parents satisfied</dt><dd>{hp ? <><span className="v">{hp.pos}%</span><Delta v={hp.pos} c={D.svMedian} unit=" %" /></> : <span className="na">No survey</span>}</dd></div>
         </dl>
+        {s.salsa && <div className="c-salsa">Year 9 vs expected for its pupils: <b className={s.salsa.band}>{gapText(s.salsa.r3)} merit points</b> · {BAND[s.salsa.band]}</div>}
         {act.length > 0 && (
           <div className="c-foot">
             <span className={"matchline" + (r.all ? " all" : "")}>{!r.fit ? "Misses a must-have" : r.all ? "Fits everything you picked" : `Fits ${r.met} of ${r.n}`}</span>
