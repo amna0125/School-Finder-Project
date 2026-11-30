@@ -45,6 +45,13 @@ The site is built in React with DuckDB-WASM, reading the dbt gold tables as Parq
 
 The folder was swept for files that shouldn't go online, and no passwords or API keys were found. A new .gitignore keeps the code, dbt models, website, docs, final outputs and the extracted page text, and leaves out raw HTML, databases, backups, logs and step snapshots. Amna redid the first commit with it: about 6,900 files and 36 MB, with no file over 1.2 MB. It was ready to push on 23 Nov.
 
+### 7. Skolväg redesign and pipeline cleanup (29 to 30 Nov)
+
+- **One website:** the redesigned site (Skolväg) replaced the first one and now lives in `web/` (port 5199). It shares the same gold tables and search SQL, so every figure is unchanged.
+- **Data page:** shows where each table comes from (Skolverket APIs, SIRIS, school websites, Naturvårdsverket, our lookup lists), the dbt layers, and column-level lineage drawn as lines. `dbt/scripts/export_lineage.py` works the column lineage out from each model's compiled SQL with sqlglot (272 of 273 columns traced).
+- **Cleanup:** removed the SQLite loader and smoke test, the 3-school pilot flow, the finished SQLite-to-DuckDB and legacy-focus migrations, the ClickHouse compose file, and the unused `dim_metrics` model. County medians are now worked out in one place (`county_medians`).
+- **Register read once:** the dlt load of raw `schools` now keeps address, coordinates, grades and organiser, so dbt no longer reads a separately saved register file. Raw `schools` was reloaded from the saved 25 Nov register responses (no new download); `school_card` is identical to before. `dbt build` 87/87 PASS.
+
 ## What's left to do
 
 In suggested order:
