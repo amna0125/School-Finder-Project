@@ -3,10 +3,6 @@
  * public/data/; they are registered here as views, so every figure on the site is read with SQL.
  */
 import * as duckdb from "@duckdb/duckdb-wasm";
-import mvpWasm from "@duckdb/duckdb-wasm/dist/duckdb-mvp.wasm?url";
-import mvpWorker from "@duckdb/duckdb-wasm/dist/duckdb-browser-mvp.worker.js?url";
-import ehWasm from "@duckdb/duckdb-wasm/dist/duckdb-eh.wasm?url";
-import ehWorker from "@duckdb/duckdb-wasm/dist/duckdb-browser-eh.worker.js?url";
 import type { Approach, Data, Metric, Salsa, School, Status } from "./types";
 
 export const GOLD_TABLES = [
@@ -21,13 +17,15 @@ let ready: Promise<duckdb.AsyncDuckDBConnection> | null = null;
 export function connect() {
   if (ready) return ready;
   ready = (async () => {
-    const bundle = await duckdb.selectBundle({
-      mvp: { mainModule: mvpWasm, mainWorker: mvpWorker },
-      eh: { mainModule: ehWasm, mainWorker: ehWorker },
-    });
-    const worker = new Worker(bundle.mainWorker!);
+    // The DuckDB engine (.wasm, 35-41 MB) is loaded from jsDelivr, pinned to the installed package version:
+    // it is too large for Cloudflare's 25 MB per-file limit. A browser won't start a worker straight from
+    // another origin, so the worker script is wrapped in a same-origin blob that imports it.
+    const bundle = await duckdb.selectBundle(duckdb.getJsDelivrBundles());
+    const workerUrl = URL.createObjectURL(new Blob([`importScripts("${bundle.mainWorker!}");`], { type: "text/javascript" }));
+    const worker = new Worker(workerUrl);
     const db = new duckdb.AsyncDuckDB(new duckdb.ConsoleLogger(duckdb.LogLevel.WARNING), worker);
     await db.instantiate(bundle.mainModule, bundle.pthreadWorker);
+    URL.revokeObjectURL(workerUrl);
     const c = await db.connect();
     for (const t of GOLD_TABLES) {
       const url = new URL(`data/${t}.parquet`, document.baseURI).href;
