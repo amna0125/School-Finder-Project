@@ -108,6 +108,7 @@ export function Find() {
               <button key={k} role="tab" aria-selected={sort === k} disabled={k === "near" && !home} onClick={() => setSort(k)}>{l}</button>
             ))}
           </div>
+          <Key />
           {rows.slice(0, n).map(r => <Card key={r.s.id} r={r} travel={travel} picks={picks.map(p => p.k)} inCmp={cmp.includes(r.s.id)} onCmp={() => toggleCmp(r.s.id)} />)}
           {!rows.length && !scoring && <p className="serif" style={{ fontSize: 24 }}>No school fits every must-have. <button className="linkbtn" onClick={relax}>Make must-haves nice to have</button></p>}
           {rows.length > n && <button className="btn line sm" style={{ alignSelf: "start" }} onClick={() => setN(n + PAGE)}>Show {Math.min(PAGE, rows.length - n)} more of {fmt(rows.length)}</button>}

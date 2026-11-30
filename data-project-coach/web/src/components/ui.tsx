@@ -78,9 +78,9 @@ export function NoProfile({ s }: { s: School }) {
 export function Key() {
   return (
     <div className="key">
-      <span><span className="sq" /><span><b>Measured.</b> Compared with the county’s typical school.</span></span>
-      <span><span className="qm" style={{ fontSize: 30, width: 12 }} aria-hidden="true">“</span><span><b>The school says.</b> Quoted from its website, checked by a person.</span></span>
-      <span><span className="ns" /><span><b>Not stated.</b> The website doesn’t say. It may still be true.</span></span>
+      <span><span className="sq" /><span><b>Blue</b> is measured: Skolverket figures and map data.</span></span>
+      <span><span className="qm" style={{ fontSize: 30, width: 12 }} aria-hidden="true">“</span><span><b>Pink</b> is what a school says on its own website, quoted and checked by a person.</span></span>
+      <span><span className="ns" /><span><b>Dashed</b> means the website doesn’t say. It may still be true.</span></span>
     </div>
   );
 }

@@ -59,11 +59,6 @@ export function Home() {
             <button className="btn" onClick={() => go()}>{home ? "Show me the schools near us" : "Show me the schools"} <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6" /></svg></button>
             <span className="hand" style={{ fontSize: 24 }}>tap the underlined words to change them</span>
           </div>
-          <div className="key homekey">
-            <span><span className="sq" /><span><b>Blue</b> is measured: Skolverket figures and map data.</span></span>
-            <span><span className="qm" aria-hidden="true">“</span><span><b>Pink</b> is what a school says on its own website, quoted and checked by a person.</span></span>
-            <span><span className="ns" /><span><b>Dashed</b> means the website doesn’t say. It may still be true.</span></span>
-          </div>
         </div>
       </section>
 
