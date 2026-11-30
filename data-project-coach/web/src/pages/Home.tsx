@@ -25,7 +25,13 @@ export function Home() {
   const toggle = (k: keyof Prefs) => setP(p => { const o = p[k] as { m: Mode }; o.m = o.m ? 0 : 1; return p; });
   const [picking, setPicking] = useState(false);
   const chosen = APRI.map((a, i) => ({ k: a.k as keyof Prefs, i })).filter(x => (P[x.k] as { m: Mode }).m > 0);
-  const go = (k?: keyof Prefs) => { if (k) setP(p => { const o = p[k] as { m: Mode }; if (!o.m) o.m = 1; return p; }); location.hash = "find"; };
+  const go = () => { location.hash = "find"; };
+  /** A teaching tile starts a fresh search: that way of teaching is the only must-have, every other wish and filter is dropped. */
+  const browse = (k: keyof Prefs) => {
+    setP(p => { for (const key of Object.keys(p) as (keyof Prefs)[]) (p[key] as { m: Mode }).m = 0; (p[k] as { m: Mode }).m = 2; return p; });
+    setF(f => ({ ...f, mun: "", start: "", org: "", stay9: false, fritids: false, q: "" }));
+    go();
+  };
 
   return (
     <>
@@ -69,7 +75,7 @@ export function Home() {
         </div>
         <div className="tiles">
           {APRI.map((a, i) => (
-            <a key={a.k} href="#find" onClick={e => { e.preventDefault(); go(a.k as keyof Prefs); }}>
+            <a key={a.k} href="#find" onClick={e => { e.preventDefault(); browse(a.k as keyof Prefs); }}>
               <Emblem id={a.cat!} size={72} />
               <span style={{ display: "flex", flexDirection: "column", gap: 4 }}><span className="serif" style={{ fontSize: 25, lineHeight: 1.05 }}>{CATS[i][1]}</span><span className="tiny">{fmt(D.approachCounts[a.cat!] ?? 0)} schools</span></span>
             </a>))}
