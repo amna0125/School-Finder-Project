@@ -4,12 +4,68 @@ from collections import Counter
 from datetime import datetime, timezone
 import json
 from pathlib import Path
+import hashlib
 import shutil
 import duckdb
 import dlt
 from prefect import flow
-from school_pipeline.approach_migration import E_FIELDS, C_FIELDS, validate_records
-from school_pipeline.duckdb_migration import DATABASE, OFFICIAL, q, digest, records, merge_records
+from school_pipeline.flow import ROOT
+
+DATABASE = ROOT / '.state/schools.duckdb'
+OFFICIAL = ['schools', 'statistics', 'survey_observations', 'source_coverage']
+E_FIELDS = ['evidence_id','school_id','source_url','page_title','accessed_date','quoted_text','evidence_type','interpretation_note']
+C_FIELDS = ['code_id','school_id','category','subcategory','coding_level','confidence','evidence_id','coder_note','review_status']
+CATEGORIES = ['Arts and creative learning', 'Alternative pedagogy',
+              'Project- or inquiry-based learning', 'Outdoor, nature, or place-based learning',
+              'Language, international, or intercultural profile',
+              'Support, inclusion, or wellbeing emphasis', 'Other stated profile']
+
+
+def q(name):
+    return '"' + name.replace('"', '""') + '"'
+
+
+def digest(rows):
+    encoded = sorted(json.dumps(list(row), ensure_ascii=False, default=str) for row in rows)
+    h = hashlib.sha256()
+    for row in encoded:
+        h.update((row + '\n').encode())
+    return {'rows': len(encoded), 'sha256': h.hexdigest()}
+
+
+def records(conn, table, fields):
+    return [dict(zip(fields, row)) for row in conn.execute(
+        f'SELECT {",".join(map(q, fields))} FROM {q(table)}').fetchall()]
+
+
+def merge_records(existing, incoming, key):
+    result = {row[key]: row for row in existing}
+    for row in incoming:
+        if row[key] in result and result[row[key]] != row:
+            raise ValueError(f'Conflicting {key}: {row[key]}')
+        result[row[key]] = row
+    return list(result.values())
+
+
+def validate_records(evidence, codes):
+    assert len({e['evidence_id'] for e in evidence}) == len(evidence)
+    assert len({c['code_id'] for c in codes}) == len(codes)
+    lookup = {e['evidence_id']: e for e in evidence}
+    for e in evidence:
+        assert set(e) == set(E_FIELDS)
+        assert all(e[f] for f in E_FIELDS)
+        datetime.strptime(e['accessed_date'], '%Y-%m-%d')
+        assert e['source_url'].startswith(('https://','http://'))
+    seen = set()
+    for c in codes:
+        assert set(c) == set(C_FIELDS)
+        assert c['category'] in CATEGORIES
+        assert (c['coding_level'], c['confidence']) in [('Explicit','High'),('Supported','Medium'),('Unclear','Low')]
+        assert c['review_status'] in ['Reviewed','Requires review']
+        assert lookup[c['evidence_id']]['school_id'] == c['school_id']
+        key = (c['school_id'], c['category'], c['subcategory'])
+        assert key not in seen
+        seen.add(key)
 
 @flow(name='append-reviewed-approach-batch', persist_result=False, log_prints=True)
 def append_batch(batch, database=None):

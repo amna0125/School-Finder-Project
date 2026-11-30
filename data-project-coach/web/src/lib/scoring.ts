@@ -7,6 +7,7 @@ import { APRI, PRI, SHORT } from "./constants";
 import { cap, fmt, km } from "./format";
 import type { Data, Filters, Home, Prefs, Result, School, Summary, Verdict } from "./types";
 import { query } from "./db";
+import { BAND, gapText } from "../components/Salsa";
 
 const lit = (s: string) => `'${s.replace(/'/g, "''")}'`;
 const num = (n: number) => (Number.isFinite(n) ? String(n) : "null");
@@ -36,6 +37,9 @@ function verdictSQL(k: string, P: Prefs, home: Home | null): string {
     case "teach":
       return `case when teachers is null then 'unk' when teachers >= ${num(P.teach.min)} then 'yes' else 'no' end`;
     case "res":
+      if (P.res.yr === "salsa") return `case when not list_contains(grades, 9) then 'no'
+              when salsa_band is null then 'unk'
+              when salsa_band = 'above' then 'yes' else 'no' end`;
       return `case when res_year is null then 'unk'
               when not list_contains(grades, res_year) then 'no'
               when res_value is null then 'unk'
@@ -83,10 +87,12 @@ with med as (            -- county medians from the gold model county_medians
   from county_medians
 ),
 base as (                -- filters: area, starting year, who runs it, name search
-  select c.*, med.*,
+  select c.*, sa.salsa_band, med.*,
     ${resYearSQL(P, F)} as res_year,
     ${dist} as km
-  from school_card c, med
+  from school_card c
+  left join (select school_id, band as salsa_band from school_salsa) sa using (school_id),  -- SALSA band, year 9
+  med
   ${where.length ? "where " + where.join("\n    and ") : "-- no filters"}
 ),
 scored as (             -- one verdict per priority: 'yes', 'no' or 'unk' (not published)
@@ -152,6 +158,11 @@ export function resYear(s: School, P: Prefs, F: Filters, pref: string = P.res.yr
 }
 export function explain(k: string, s: School, D: Data, P: Prefs, F: Filters, home: Home | null): { r: Verdict; t: string } {
   if (k === "teach") { const m = s.m.teachers, v = m?.v; return v == null ? { r: "unk", t: reason(m?.st) } : { r: v >= P.teach.min ? "yes" : "no", t: fmt(v) + " % qualified" }; }
+  if (k === "res" && P.res.yr === "salsa") {
+    if (!s.g.includes(9)) return { r: "no", t: "No year 9 at this school" };
+    const x = s.salsa; if (!x) return { r: "unk", t: "Year 9 compared with similar pupils: not published" };
+    return { r: x.band === "above" ? "yes" : "no", t: `Year 9 ${gapText(x.r3)} merit points vs expected (${BAND[x.band].toLowerCase()})` };
+  }
   if (k === "res") {
     const y = resYear(s, P, F); if (!y) return { r: "unk", t: "No year 6 or 9 tests here" };
     if (!s.g.includes(+y)) return { r: "no", t: "No year " + y + " at this school" };

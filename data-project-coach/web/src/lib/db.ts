@@ -7,11 +7,12 @@ import mvpWasm from "@duckdb/duckdb-wasm/dist/duckdb-mvp.wasm?url";
 import mvpWorker from "@duckdb/duckdb-wasm/dist/duckdb-browser-mvp.worker.js?url";
 import ehWasm from "@duckdb/duckdb-wasm/dist/duckdb-eh.wasm?url";
 import ehWorker from "@duckdb/duckdb-wasm/dist/duckdb-browser-eh.worker.js?url";
-import type { Approach, Data, Metric, School, Status } from "./types";
+import type { Approach, Data, Metric, Salsa, School, Status } from "./types";
 
 export const GOLD_TABLES = [
   "school_card", "fct_school_metrics", "fct_metric_history", "school_approach",
-  "school_survey", "school_setting", "county_medians", "dim_metrics", "dim_approach_categories",
+  "school_survey", "school_setting", "county_medians", "dim_approach_categories",
+  "school_salsa", "school_salsa_history",
 ] as const;
 
 let conn: duckdb.AsyncDuckDBConnection | null = null;
@@ -66,7 +67,7 @@ const statusOf = (s: string | null): Status =>
 /** Build one record per school for the UI from the gold tables. */
 export async function loadData(): Promise<Data> {
   type Card = { school_id: string; school_name: string; municipality_name: string; address: string; latitude: number | null; longitude: number | null; organizer_type: "municipal" | "independent"; organizer_name: string | null; grades: number[]; grades_label: string; website: string | null; review_state: string | null };
-  const [cards, metrics, hist, ap, sv, set, med, apn] = await Promise.all([
+  const [cards, metrics, hist, ap, sv, set, med, apn, sal, salh] = await Promise.all([
     query<Card>(`select school_id, school_name, municipality_name, address, latitude, longitude, organizer_type, organizer_name,
                         grades, grades_label, website, review_state from school_card order by school_name`),
     query<{ school_id: string; metric_key: string; value: number | null; period: string | null; value_status: string }>(
@@ -82,6 +83,11 @@ export async function loadData(): Promise<Data> {
       `select school_id, feature, value, green_pct, quoted_text, strftime(accessed_date, '%Y-%m-%d') as d from school_setting`),
     query<{ metric_key: string; county_median: number; latest_period: string }>(`select * from county_medians`),
     query<{ category: string; schools: number }>(`select category, schools from dim_approach_categories`),
+    query<{ school_id: string; merit_residual_3yr: number; band: Salsa["band"]; years_used: number; first_year_used: number; year: number;
+            merit_actual: number | null; merit_expected: number | null; merit_residual: number | null;
+            kommun_rank: number; kommun_schools: number; county_pct_below: number }>(`select * from school_salsa`),
+    query<{ school_id: string; period: string; merit_actual: number | null; merit_expected: number | null; merit_residual: number | null }>(
+      `select school_id, period, merit_actual, merit_expected, merit_residual from school_salsa_history order by period`),
   ]);
   const byId = new Map<string, School>();
   const schools: School[] = cards.map(c => {
@@ -110,6 +116,18 @@ export async function loadData(): Promise<Data> {
     const s = byId.get(r.school_id); if (!s) continue;
     if (r.feature === "green_space_300m") { s.set.green = r.value; s.set.greenPct = r.green_pct ?? undefined; }
     else s.set[r.feature] = r.quoted_text ? { v: r.value, q: r.quoted_text, date: r.d } : { v: r.value };
+  }
+  for (const r of sal) {
+    const s = byId.get(r.school_id); if (!s) continue;
+    s.salsa = { r3: r.merit_residual_3yr, band: r.band, years: r.years_used, first: r.first_year_used, year: r.year,
+      act: r.merit_actual, exp: r.merit_expected, res: r.merit_residual, rank: r.kommun_rank, n: r.kommun_schools, pctBelow: r.county_pct_below };
+  }
+  // SALSA history goes into the same per-school series as the other trends (keys salsa_act, salsa_exp, salsa_gap).
+  for (const r of salh) {
+    const s = byId.get(r.school_id); if (!s) continue;
+    if (r.merit_actual != null) (s.h.salsa_act ??= {})[r.period] = r.merit_actual;
+    if (r.merit_expected != null) (s.h.salsa_exp ??= {})[r.period] = r.merit_expected;
+    if (r.merit_residual != null) (s.h.salsa_gap ??= {})[r.period] = r.merit_residual;
   }
   const county = Object.fromEntries(med.map(m => [m.metric_key, m.county_median]));
   const periods = Object.fromEntries(med.map(m => [m.metric_key, m.latest_period]));

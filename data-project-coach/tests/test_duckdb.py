@@ -1,11 +1,10 @@
 """Native DuckDB regression tests, offline and without Prefect server."""
 from pathlib import Path
-import sqlite3
 import tempfile
 import unittest
 import duckdb
 from school_pipeline.flow import ROOT, load_duckdb
-from school_pipeline.duckdb_migration import migrate_backup, merge_records
+from school_pipeline.approach_batch import merge_records
 
 
 class DuckDBTests(unittest.TestCase):
@@ -33,17 +32,6 @@ class DuckDBTests(unittest.TestCase):
                 conn.execute("INSERT INTO schools VALUES ('12345678')")
             with self.assertRaises(ValueError):
                 load_duckdb.fn({'schools':[{'school_unit_code':'87654321'}]}, db, Path(tmp)/'dlt')
-
-    def test_sqlite_migration_exact_and_refuses_overwrite(self):
-        with tempfile.TemporaryDirectory(dir=ROOT/'.state') as tmp:
-            source,target=Path(tmp)/'source.sqlite',Path(tmp)/'target.duckdb'
-            with sqlite3.connect(source) as conn:
-                conn.execute('CREATE TABLE statistics (school_id TEXT, value REAL, flag TEXT)')
-                conn.executemany('INSERT INTO statistics VALUES (?,?,?)',[('00123456',None,'SUPPRESSED'),('00123456',10.4,'EXISTS')])
-            result=migrate_backup(source,target)
-            self.assertTrue(result['statistics']['exact_values_match'])
-            with self.assertRaises(FileExistsError):
-                migrate_backup(source,target)
 
     def test_reconcile_idempotent_and_conflicts_blocked(self):
         a={'id':'a','value':1}

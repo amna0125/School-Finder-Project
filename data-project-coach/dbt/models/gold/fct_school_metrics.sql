@@ -1,6 +1,6 @@
 -- Gold: one row per school and metric with the value a parent sees.
 -- Rule: the latest school year that has values county-wide; if the school has no value that year,
--- fall back one year. Never further. The county median is the median of school values (no ranking).
+-- fall back one year. Never further. County medians are worked out in county_medians.
 with stats as (
     select st.* from {{ ref('stg_statistics') }} st
     semi join {{ ref('stg_schools') }} sc using (school_id)
@@ -50,21 +50,6 @@ all_metrics as (
     select * from single
     union all
     select * from combined
-),
-medians as (
-    select metric_key, round(median(value), 1) as county_median, count(value) as schools_with_value
-    from all_metrics group by 1
 )
-select
-    a.school_id,
-    a.metric_key,
-    a.value,
-    a.period,
-    a.value_status,
-    m.county_median,
-    case when a.value is null then null
-         when a.value > m.county_median then 'above'
-         when a.value < m.county_median then 'below'
-         else 'equal' end as vs_county
-from all_metrics a
-join medians m using (metric_key)
+select school_id, metric_key, value, period, value_status
+from all_metrics

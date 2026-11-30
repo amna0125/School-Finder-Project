@@ -41,6 +41,9 @@ class TransformTests(unittest.TestCase):
         row = school(data, "98760751", {})
         self.assertEqual(row["municipality_code"], "0180")
         self.assertNotIn("headMaster", row)
+        self.assertFalse({"email", "phoneNumber", "headMaster"} & set(row))
+        for key in ("display_name", "visit_street", "latitude", "longitude", "organizer_type", "school_types_json"):
+            self.assertIn(key, row)
 
 
 if __name__ == "__main__":

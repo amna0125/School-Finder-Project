@@ -76,7 +76,16 @@ def school(payload, code, provenance):
         raise ValueError("Invalid school identity/type")
     if a.get("status") != "AKTIV" or not a.get("municipalityCode", "").startswith("01"):
         raise ValueError("School outside active Stockholm County sample")
+    # Visit address and coordinates are kept as the source's own strings; staff names, e-mail and phone are never kept.
+    visit = next((x for x in a.get("addresses") or [] if x.get("type") == "BESOKSADRESS"), {})
+    organizer = (payload.get("included") or {}).get("attributes", {}) if isinstance(payload.get("included"), dict) else {}
     return {**provenance, "school_unit_code": code, "name": a.get("schoolName"),
+            "display_name": a.get("displayName"),
             "municipality_code": a.get("municipalityCode"), "status": a.get("status"),
+            "school_types_json": json.dumps(a.get("schoolTypes")),
             "grades_json": json.dumps(a.get("schoolTypeProperties", {}).get("gr", {}).get("grades")),
+            "visit_street": visit.get("streetAddress"), "visit_locality": visit.get("locality"),
+            "latitude": (visit.get("geoCoordinates") or {}).get("latitude"),
+            "longitude": (visit.get("geoCoordinates") or {}).get("longitude"),
+            "organizer_type": organizer.get("organizerType"), "organizer_name": organizer.get("displayName"),
             "website": a.get("url"), "source_extract_date": payload.get("meta", {}).get("extractDate")}

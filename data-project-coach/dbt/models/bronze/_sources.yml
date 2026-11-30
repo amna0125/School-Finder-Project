@@ -7,7 +7,7 @@ sources:
     schema: main
     tables:
       - name: schools
-        description: "One row per school unit from Skolverket's school unit register (dlt load)."
+        description: "One row per school unit from Skolverket's school unit register (dlt load): name, address, coordinates, grades and organiser. Staff names, e-mail and phone are not kept."
       - name: statistics
         description: "Skolverket planned-education statistics, one row per school, metric and school year. raw_value keeps the source's own symbols."
       - name: survey_observations
@@ -19,9 +19,9 @@ sources:
       - name: School_setting
         description: "Setting features per school: green space from map data, plus stated features quoted from school websites."
 
-  - name: register
-    description: "Full school unit register responses saved on 2026-11-04 (JSON lines). Used for coordinates, address, grades and organiser."
+  - name: salsa
+    description: "Skolverket SALSA (SIRIS) for county year 9 schools, 1998–2025, downloaded 2026-11-25. One SIRIS report per school code, so renamed schools keep their code."
     meta:
-      external_location: "read_json('{{ env_var('DBT_REGISTER_FILE', '../outputs/approach_county_review/setting_20261104/register.jsonl') }}', format='newline_delimited', maximum_object_size=10000000)"
+      external_location: "read_csv('{{ env_var('DBT_SALSA_FILE', '../outputs/salsa_siris_20261125/salsa_by_school.csv') }}', header=true, all_varchar=true)"
     tables:
-      - name: register_responses
+      - name: salsa_by_school

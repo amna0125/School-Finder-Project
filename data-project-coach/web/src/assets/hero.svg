@@ -1,0 +1,103 @@
+<svg viewBox="0 0 760 820" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="A child's drawing: a girl with pigtails and a backpack walks the dotted path from her house, over stepping stones across the river, to school, under a smiling sun.">
+  <defs>
+    <!-- wobble: every line drawn by a small hand -->
+    <filter id="wob" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="7" result="w"/>
+      <feDisplacementMap in="SourceGraphic" in2="w" scale="7" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <!-- crayon: fills with paper showing through -->
+    <filter id="crayon" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="3" result="n"/>
+      <feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -2.4 1.75" result="m"/>
+      <feComposite in="SourceGraphic" in2="m" operator="in" result="t"/>
+      <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="7" result="w"/>
+      <feDisplacementMap in="t" in2="w" scale="7" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+  </defs>
+  <style>.m{mix-blend-mode:multiply}</style>
+
+  <!-- fills (crayon) -->
+  <g filter="url(#crayon)" class="m">
+    <circle cx="672" cy="92" r="56" fill="#FFB511"/>
+    <path d="M0 400 C80 362 170 356 250 382 S380 440 470 420 S640 356 760 376 V460 H0 Z" fill="#00A95C" opacity=".8"/>
+    <path d="M0 452 C60 438 120 462 190 448 S300 428 360 444 S470 466 540 448 S660 430 760 442 V506 C670 518 590 498 520 510 S380 526 300 516 S130 500 0 516 Z" fill="#2C56C8" opacity=".9"/>
+    <path d="M0 512 C90 498 170 520 250 514 S420 528 520 518 S680 508 760 514 V820 H0 Z" fill="#00A95C" opacity=".85"/>
+    <ellipse cx="500" cy="494" rx="22" ry="9" fill="#B8B0A0"/>
+    <ellipse cx="520" cy="472" rx="20" ry="8" fill="#B8B0A0"/>
+    <ellipse cx="544" cy="452" rx="18" ry="7" fill="#B8B0A0"/>
+    <rect x="86" y="640" width="150" height="122" fill="#FF5DA2"/>
+    <path d="M70 648 L160 566 L252 648 Z" fill="#2C56C8"/>
+    <rect x="140" y="702" width="38" height="60" fill="#FFB511"/>
+    <rect x="462" y="250" width="232" height="166" fill="#2C56C8" opacity=".9"/>
+    <path d="M444 258 L578 176 L712 258 Z" fill="#FF5DA2"/>
+    <rect x="556" y="350" width="46" height="66" fill="#FFB511"/>
+    <path d="M512 140 L552 152 L512 166 Z" fill="#00A95C"/>
+    <g transform="translate(0 92)">
+      <path d="M354 588 L382 506 L414 588 Z" fill="#FF5DA2"/>
+      <rect x="398" y="512" width="38" height="52" rx="10" fill="#FFB511"/>
+      <circle cx="383" cy="468" r="30" fill="#FFE2C6"/>
+      <circle cx="350" cy="460" r="13" fill="#1D1B2E"/>
+      <circle cx="416" cy="460" r="13" fill="#1D1B2E"/>
+      <circle cx="326" cy="566" r="9" fill="#FF5DA2"/>
+      <circle cx="318" cy="556" r="8" fill="#FFB511"/>
+      <circle cx="334" cy="556" r="8" fill="#FFB511"/>
+    </g>
+  </g>
+
+  <!-- lines (crayon outlines, a little off the fills, like a child or a riso print) -->
+  <g filter="url(#wob)" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <!-- sun rays and face -->
+    <g stroke="#FFB511" stroke-width="8">
+      <path d="M672 18 V0"/><path d="M724 40 L740 24"/><path d="M620 40 L604 24"/><path d="M598 92 H578"/><path d="M746 92 H760"/><path d="M622 146 L606 162"/><path d="M722 146 L738 162"/>
+    </g>
+    <g stroke="#1D1B2E" stroke-width="5"><path d="M655 82 h2"/><path d="M688 82 h2"/><path d="M652 102 Q672 122 692 102"/></g>
+    <!-- cloud and birds -->
+    <path d="M330 122 C318 94 354 80 370 98 C380 72 424 76 426 104 C454 98 466 130 444 142 C428 158 348 156 330 140 C312 138 310 122 330 122 Z" stroke="#2C56C8" stroke-width="5"/>
+    <g stroke="#1D1B2E" stroke-width="4"><path d="M268 200 q12 -14 24 0 q12 -14 24 0"/><path d="M352 222 q9 -10 18 0 q9 -10 18 0"/><path d="M410 182 q8 -9 16 0 q8 -9 16 0"/></g>
+    <!-- waves -->
+    <g stroke="#1F4FB0" stroke-width="5"><path d="M40 478 q20 -14 40 0 t40 0 t40 0"/><path d="M600 480 q20 -14 40 0 t40 0"/><path d="M270 486 q16 -12 32 0 t32 0"/></g>
+    <!-- stepping stones -->
+    <g stroke="#1D1B2E" stroke-width="3.5"><ellipse cx="500" cy="494" rx="22" ry="9"/><ellipse cx="520" cy="472" rx="20" ry="8"/><ellipse cx="544" cy="452" rx="18" ry="7"/></g>
+    <!-- grass tufts -->
+    <g stroke="#00794A" stroke-width="4"><path d="M290 790 l8 -20 l6 18 l8 -22 l6 22"/><path d="M640 640 l7 -18 l6 16 l7 -20 l5 20"/><path d="M40 600 l7 -16 l5 14 l7 -18"/><path d="M560 760 l7 -18 l6 16 l7 -20"/><path d="M60 410 l6 -14 l5 12 l6 -16"/></g>
+    <!-- home: outline, door, window cross, chimney smoke -->
+    <path d="M92 646 h150 v120 h-150 Z" stroke="#1D1B2E" stroke-width="5"/>
+    <path d="M76 652 L164 572 L256 652" stroke="#1D1B2E" stroke-width="5"/>
+    <path d="M146 706 h38 v58" stroke="#1D1B2E" stroke-width="4"/>
+    <path d="M196 668 h30 v30 h-30 Z M211 668 v30 M196 683 h30" stroke="#1D1B2E" stroke-width="4"/>
+    <path d="M204 600 v-34 h18 v50" stroke="#1D1B2E" stroke-width="5"/>
+    <path d="M214 556 c-14 -12 10 -22 -2 -36 c-12 -14 12 -22 4 -34" stroke="#2C56C8" stroke-width="4"/>
+    <!-- school: outline, windows, clock, flag -->
+    <path d="M468 256 h232 v166 h-232 Z" stroke="#1D1B2E" stroke-width="5"/>
+    <path d="M448 264 L582 182 L718 264" stroke="#1D1B2E" stroke-width="5"/>
+    <circle cx="582" cy="226" r="18" stroke="#1D1B2E" stroke-width="4"/><path d="M582 214 v12 h9" stroke="#1D1B2E" stroke-width="4"/>
+    <g stroke="#FFFCF5" stroke-width="5"><path d="M492 286 h40 v34 h-40 Z M512 286 v34"/><path d="M632 286 h40 v34 h-40 Z M652 286 v34"/><path d="M492 346 h40 v34 h-40 Z"/><path d="M632 346 h40 v34 h-40 Z"/></g>
+    <path d="M562 356 h46 v64" stroke="#1D1B2E" stroke-width="4"/>
+    <path d="M512 226 V140" stroke="#1D1B2E" stroke-width="5"/>
+    <!-- the way to school: from the front door, past the girl, over the stones, to the school door -->
+    <path d="M186 740 C230 742 270 736 320 728" stroke="#FF5DA2" stroke-width="9" stroke-dasharray="2 20"/>
+    <path d="M444 700 C474 640 470 560 494 512" stroke="#FF5DA2" stroke-width="9" stroke-dasharray="2 20"/>
+    <path d="M556 444 C566 436 574 430 578 424" stroke="#FF5DA2" stroke-width="9" stroke-dasharray="2 20"/>
+    <!-- the girl -->
+    <g transform="translate(0 92)">
+      <path d="M354 590 L382 508 L414 590 Z" stroke="#1D1B2E" stroke-width="5"/>
+      <path d="M372 590 l-10 40 M396 590 l8 38" stroke="#1D1B2E" stroke-width="5"/>
+      <path d="M350 634 q12 -8 20 0 M398 632 q12 -8 22 2" stroke="#1D1B2E" stroke-width="7"/>
+      <path d="M370 524 L334 558" stroke="#1D1B2E" stroke-width="5"/>
+      <path d="M326 566 v34" stroke="#00794A" stroke-width="4"/>
+      <path d="M398 520 L432 486" stroke="#1D1B2E" stroke-width="5"/>
+      <circle cx="436" cy="482" r="7" stroke="#1D1B2E" stroke-width="4"/>
+      <path d="M404 518 q8 20 6 42" stroke="#1D1B2E" stroke-width="4"/>
+      <circle cx="383" cy="470" r="30" stroke="#1D1B2E" stroke-width="5"/>
+      <path d="M356 456 C360 430 404 428 410 456 C398 446 372 444 356 456 Z" stroke="#1D1B2E" stroke-width="6"/>
+      <path d="M342 450 l-10 -8 M346 446 l-6 -12 M424 450 l10 -8 M420 446 l6 -12" stroke="#FF5DA2" stroke-width="5"/>
+      <g stroke="#1D1B2E" stroke-width="5"><path d="M372 468 h1"/><path d="M394 468 h1"/></g>
+      <path d="M372 482 Q383 492 394 482" stroke="#1D1B2E" stroke-width="4"/>
+      <g stroke="#FF5DA2" stroke-width="6"><path d="M364 480 h2"/><path d="M401 480 h2"/></g>
+    </g>
+    <!-- a little heart, on the way -->
+    <path d="M486 586 c-10 -12 -26 0 -14 14 l14 12 l14 -12 c12 -14 -4 -26 -14 -14 Z" stroke="#FF5DA2" stroke-width="5"/>
+  </g>
+  <!-- the school's name, written by hand -->
+  <text x="578" y="342" text-anchor="middle" font-family="Caveat, cursive" font-weight="700" font-size="30" fill="#FFFCF5" filter="url(#wob)">SKOLA</text>
+</svg>
