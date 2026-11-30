@@ -253,7 +253,7 @@ function SupportBars({ S }: { S: School[] }) {
 }
 
 const EVERYDAY: [string, string, (f: Fact) => string][] = [
-  ["fritidshem_registered", "Fritidshem", f => (f.v === "yes" ? "Yes" : f.v.startsWith("not applicable") ? "No years F–5" : "No")],
+  ["fritidshem_registered", "Fritidshem", f => (f.v === "yes" ? "Yes" : f.v.startsWith("not applicable") ? "No years F–5" : "Not registered here (may be a sister unit)")],
   ["food_cooked_on_site", "Lunch cooked at school", f => (f.v === "yes" ? "Yes" : "No")],
   ["food_sustainable_or_vegetarian_focus", "Vegetarian or sustainable food", () => "Yes"],
   ["facility_sports_hall", "Sports hall at the school", () => "Yes"],

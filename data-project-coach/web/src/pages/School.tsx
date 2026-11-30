@@ -153,13 +153,13 @@ export function School({ s }: { s: S }) {
             </div>
           </div>
           <div style={{ padding: "26px 0 26px 32px", display: "flex", flexDirection: "column", gap: 22 }}>
-            <span className="eyebrow" style={{ color: "var(--blue)" }}>What we measured</span>
+            <span className="eyebrow" style={{ color: "var(--blue)" }}>From official records and maps</span>
             {s.set.greenPct != null && <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
               <b>Green within 300 m: {s.set.greenPct} %, {s.set.green} (county {fmt(typical(D, "green"))} %)</b>
               <div style={{ position: "relative", display: "flex", height: 34, border: "2px solid var(--ink)" }}><span className="ink" style={{ width: s.set.greenPct + "%", background: "var(--green)" }} /><span style={{ flex: 1, background: "repeating-linear-gradient(45deg, transparent 0 6px, rgba(29,27,46,.18) 6px 7px)" }} /><span style={{ position: "absolute", left: typical(D, "green") + "%", top: -8, width: 3, height: 46, background: "var(--ink)" }} /></div>
               <span className="tiny">Naturvårdsverket land cover. The black tick is the county’s typical school.</span>
             </div>}
-            <div style={{ display: "flex", flexDirection: "column", gap: 4 }}><b>Fritidshem (after-school care): {(() => { const v = fact(s, "fritidshem_registered")?.v; return v === "yes" ? "yes" : v ? (v.startsWith("not applicable") ? "no years F–5 here" : "not at this school") : "not reported"; })()}</b><span className="tiny">Skolverket school register</span></div>
+            <div style={{ display: "flex", flexDirection: "column", gap: 4 }}><b>Fritidshem (after-school care): {(() => { const v = fact(s, "fritidshem_registered")?.v; return v === "yes" ? "yes" : v ? (v.startsWith("not applicable") ? "no years F–5 here" : "not registered at this school unit (may be run by a sister unit)") : "not reported"; })()}</b><span className="tiny">Skolverket school register</span></div>
           </div>
         </div>
       </section>
