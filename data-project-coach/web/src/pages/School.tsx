@@ -212,7 +212,7 @@ function FigTable({ title, src, rows, s }: { title: string; src: string; rows: [
   const scale = (k: string, u: string, v: number | null, c: number | undefined) =>
     u === " %" ? 100 : /^(ma|sv|en)[69]$/.test(k) ? 20 : k === "merit9" ? 340 : Math.max(v ?? 0, c ?? 0) * 1.3 || 1;
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+    <div className="figcol">
       <span className="serif" style={{ fontSize: 24 }}>{title}</span><span className="tiny">{src}</span>
       <div className="figbars">
         {shown.map(([k, l, dec, u = ""]) => {
