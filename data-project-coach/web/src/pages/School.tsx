@@ -8,7 +8,7 @@ import { BAND, gapText, schoolYear } from "../components/Salsa";
 import { Emblem, NoProfile, QuoteBlock, RulerRow, Spark, Stamp, levelWords } from "../components/ui";
 
 const fact = (s: S, k: string) => s.set[k] as Fact | undefined;
-/** Website facts (the school says), in the same order and with the same rules as the first site. */
+/** Website facts (the school says), each with its quote. */
 const SAYS: [string, string][] = [["food_cooked_on_site", "Food cooked on site"], ["food_sustainable_or_vegetarian_focus", "Sustainable or vegetarian food focus"], ["facility_sports_hall", "Sports hall"],
   ["facility_arts_or_science_rooms", "Arts or science rooms"], ["nature_nearby_stated", "Nature close by"], ["schoolyard_described", "Schoolyard"], ["premises_new_or_renovated", "New or renovated building"]];
 

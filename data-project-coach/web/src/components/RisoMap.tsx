@@ -1,6 +1,6 @@
 /**
  * The real map (MapLibre + free OpenFreeMap tiles), recoloured in the printed inks.
- * School dots are drawn on our own canvas, as on the first site: a dot fills up with how many wishes a school meets.
+ * School dots are drawn on our own canvas: a dot fills up with how many wishes a school meets.
  */
 import * as maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";

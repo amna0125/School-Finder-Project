@@ -1,85 +1,59 @@
 import { useEffect, useState } from "react";
-import { col } from "./lib/constants";
 import { loadData } from "./lib/db";
-import { AppProvider, useApp, useRoute } from "./lib/store";
+import { AppProvider, useApp } from "./lib/store";
 import type { Data } from "./lib/types";
-import { Ic, IconSprite } from "./components/Icons";
-import { isDark, setTheme } from "./lib/theme";
-import { FindPage } from "./pages/FindPage";
-import { SchoolPage } from "./pages/SchoolPage";
-import { ComparePage } from "./pages/ComparePage";
-import { PipelinePage } from "./pages/PipelinePage";
+import { TopBar, useRoute } from "./components/ui";
+import { Home } from "./pages/Home";
+import { Find } from "./pages/Find";
+import { School } from "./pages/School";
+import { Compare } from "./pages/Compare";
+import { Method } from "./pages/Method";
+import { Data as DataPage } from "./pages/Data";
+import { CMP_INK } from "./components/RisoMap";
 
 export default function App() {
   const [D, setD] = useState<Data | null>(null);
   const [err, setErr] = useState<string | null>(null);
   useEffect(() => { loadData().then(setD).catch(e => { console.error(e); setErr(String(e?.message || e)); }); }, []);
+  if (D) return <AppProvider D={D}><Shell /></AppProvider>;
   return (
     <>
-      <IconSprite />
-      {D ? <AppProvider D={D}><Shell /></AppProvider> : (
-        <>
-          <TopBar n={0} view="find" />
-          <div className="loading">{err ? <div className="empty"><h3>The school data did not load</h3><p>{err}</p><p>Run <code>dbt build</code> so the Parquet files exist in web/public/data, then reload.</p></div>
-            : <div><div className="spin" />Starting DuckDB in your browser and reading the school data…</div>}</div>
-        </>
-      )}
+      <TopBar view="home" n={0} />
+      <div className="loading">
+        {err ? <><h2>The school data didn’t load</h2><p>{err}</p><p className="small">The Parquet files should be in <code>public/data</code>.</p></>
+          : <><span className="hand" style={{ fontSize: 34 }}>Opening the field guide…</span><span className="small">Starting DuckDB in your browser and reading all the schools.</span></>}
+      </div>
     </>
   );
 }
 
-function ThemeToggle() {
-  const [dark, setDark] = useState(isDark);
-  useEffect(() => { const f = () => setDark(isDark()); addEventListener("themechange", f); return () => removeEventListener("themechange", f); }, []);
-  return (
-    <button className="themebtn" type="button" onClick={() => setTheme(dark ? "light" : "dark")}
-      aria-label={dark ? "Switch to light mode" : "Switch to dark mode"} title={dark ? "Switch to light mode" : "Switch to dark mode"}>
-      <Ic n={dark ? "sun" : "moon"} />
-    </button>
-  );
-}
-
-function TopBar({ n, view }: { n: number; view: string }) {
-  return (
-    <header className="top"><div className="inner">
-      <a className="brand" href="#find" aria-label="Stockholm School Finder, home">
-        <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="var(--brand)" /><path d="M7 21h20" stroke="var(--brand-ink)" strokeWidth="2.6" strokeLinecap="round" /><circle cx="9" cy="21" r="3.2" fill="var(--brand)" stroke="var(--brand-ink)" strokeWidth="2.2" /><circle cx="17" cy="21" r="2.2" fill="var(--brand-ink)" /><circle cx="25" cy="21" r="3.2" fill="var(--sun)" stroke="var(--brand-ink)" strokeWidth="2.2" /><path d="M12 13l5-3 5 3" stroke="var(--brand-ink)" strokeWidth="2.2" fill="none" strokeLinecap="round" strokeLinejoin="round" /></svg>
-        <span>Stockholm School Finder<small>Compulsory schools, years F–9</small></span>
-      </a>
-      <nav className="nav" aria-label="Main">
-        <a href="#find" aria-current={view === "find" || view === "school" ? "page" : undefined}><Ic n="search" /><span className="lbl-long">Find schools</span></a>
-        <a href="#compare" aria-current={view === "compare" ? "page" : undefined} aria-label="Compare schools"><Ic n="cols" /><span className="lbl-mid">Compare</span><span className="count-badge" data-n={n}>{n}</span></a>
-        <a href="#pipeline" aria-current={view === "pipeline" ? "page" : undefined} aria-label="Data pipeline"><Ic n="db" /><span className="lbl-mid">Data</span></a>
-      </nav>
-      <ThemeToggle />
-    </div></header>
-  );
-}
-
 function Shell() {
-  const { D, cmp, toastMsg } = useApp();
   const r = useRoute();
+  const { D, cmp, toastMsg } = useApp();
   const school = r.view === "school" ? D.byId.get(r.id!) : undefined;
   const view = r.view === "school" && !school ? "find" : r.view;
   useEffect(() => {
-    document.title = view === "school" && school ? `${school.name} · Stockholm School Finder` : view === "compare" ? "Compare · Stockholm School Finder" : view === "pipeline" ? "Data pipeline · Stockholm School Finder" : "Stockholm School Finder";
+    document.title = school ? `${school.name} | Skolväg` : view === "find" ? "Schools near you | Skolväg" : view === "compare" ? "Compare | Skolväg" : view === "method" ? "How we check | Skolväg" : view === "data" ? "Data | Skolväg" : "Skolväg: schools in Stockholm county";
     if (view !== "find") scrollTo(0, 0);
   }, [view, school]);
   return (
     <>
-      <TopBar n={cmp.length} view={view} />
+      <TopBar view={view} n={cmp.length} />
       <main>
-        {view === "find" && <FindPage />}
-        {view === "school" && school && <SchoolPage s={school} />}
-        {view === "compare" && <ComparePage />}
-        {view === "pipeline" && <PipelinePage />}
+        {view === "home" && <Home />}
+        {view === "find" && <Find />}
+        {view === "school" && school && <School key={school.id} s={school} />}
+        {view === "compare" && <Compare />}
+        {view === "method" && <Method />}
+        {view === "data" && <DataPage />}
       </main>
       {cmp.length > 0 && view !== "compare" && (
-        <div id="tray"><div className="dots">{cmp.map((id, i) => <i key={id} style={{ background: col(i) }} />)}</div>
-          <span className="t">{cmp.length === 1 ? "1 school picked. Add another" : `${cmp.length} schools picked`}</span>
-          <a className="btn sm" href="#compare">Compare now</a></div>
+        <a href="#compare" style={{ position: "fixed", right: 20, bottom: 20, zIndex: 40, background: "var(--ink)", color: "var(--paper)", textDecoration: "none", padding: "12px 18px", display: "flex", gap: 10, alignItems: "center", boxShadow: "4px 4px 0 var(--pink)", fontWeight: 600 }}>
+          <span style={{ display: "flex", gap: 4 }}>{cmp.map((id, i) => <i key={id} style={{ width: 12, height: 12, borderRadius: "50%", background: CMP_INK[i], display: "inline-block" }} />)}</span>
+          {cmp.length === 1 ? "1 saved. Save one more to compare" : `Compare ${cmp.length} saved schools`}
+        </a>
       )}
-      {toastMsg && <div id="toast" role="status">{toastMsg}</div>}
+      {toastMsg && <div role="status" style={{ position: "fixed", left: "50%", bottom: 80, transform: "translateX(-50%)", zIndex: 60, background: "var(--card)", border: "1.5px solid var(--ink)", padding: "10px 16px", boxShadow: "4px 4px 0 var(--sun)" }}>{toastMsg}</div>}
     </>
   );
 }

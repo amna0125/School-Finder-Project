@@ -10,7 +10,7 @@ import { AP_WORDS, joinAnd } from "../components/WishChips";
 import heroArt from "../assets/hero.svg?raw";
 
 /** The letter has two sentences, one per kind of ink. How the school teaches (what it says, checked)
- *  and what we measure. Both map onto the same priorities as the first site, as nice-to-haves. */
+ *  and what we measure. Both become nice-to-have wishes in the search. */
 const MEASURED: { t: string; k: keyof Prefs }[] = [
   { t: "qualified teachers", k: "teach" }, { t: "strong results", k: "res" }, { t: "happy parents", k: "happy" }, { t: "green surroundings", k: "green" },
 ];

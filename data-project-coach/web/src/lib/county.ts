@@ -1,6 +1,6 @@
 /**
  * Plain-language comparison with the rest of Stockholm county.
- * Every figure is read from the same Data object the first site uses (loadData in db.ts);
+ * Every figure is read from the Data object built in db.ts (loadData);
  * this file only adds where a school sits among all schools with that figure.
  */
 import { fmt } from "./format";
@@ -41,7 +41,7 @@ export function pctRank(D: Data, key: string, v: number): number {
   return Math.round((100 * (below + tiedOthers / 2)) / (a.length - 1));
 }
 const med = (a: number[]) => (a.length ? (a.length % 2 ? a[a.length >> 1] : (a[a.length / 2 - 1] + a[a.length / 2]) / 2) : NaN);
-/** The county's typical value. Uses the published county medians where the first site does. */
+/** The county's typical value: the published county median where there is one. */
 export function typical(D: Data, key: string): number {
   if (key === "sv:parents:sat") return D.svMedian;
   if (D.county[key] != null) return D.county[key];

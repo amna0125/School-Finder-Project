@@ -1,5 +1,5 @@
 /**
- * Teachers and results: every school in the county with both figures, as on the first site's chart,
+ * Teachers and results: every school in the county with both figures,
  * drawn in the printed style. Schools that fit the parent's wishes stand out; dashed lines are the county's typical values.
  */
 import { useMemo } from "react";

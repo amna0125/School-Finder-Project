@@ -39,7 +39,7 @@ export function Find() {
     if (e.key === "Escape") setSel(null); if (e.key === "ArrowRight") setSel(rows[(idx + 1) % rows.length].s.id); if (e.key === "ArrowLeft") setSel(rows[(idx - 1 + rows.length) % rows.length].s.id); };
     addEventListener("keydown", k); return () => removeEventListener("keydown", k); }, [selR, idx, rows]);
 
-  // The same headline sentence as the first site, so the counts can be checked against it.
+  // The headline sentence states the counts the search produced, so they can be checked.
   const where = sum.nearScope ? `within ${P.near.km} km of ${home?.label || "your home"}` : F.mun ? `in ${F.mun}` : "in Stockholm county";
   const sc = sum.scope === 1 ? "1 school" : `${fmt(sum.scope)} schools`;
   const head = !picks.length ? `${cap(sc)} ${where}.` : !sum.scope ? `No schools ${where} with these filters.`
