@@ -33,7 +33,7 @@ function Shell() {
   const school = r.view === "school" ? D.byId.get(r.id!) : undefined;
   const view = r.view === "school" && !school ? "find" : r.view;
   useEffect(() => {
-    document.title = school ? `${school.name} · Skolväg` : view === "find" ? "Schools near you · Skolväg" : view === "compare" ? "Compare · Skolväg" : view === "method" ? "How we check · Skolväg" : view === "data" ? "Data · Skolväg" : "Skolväg · a checked guide to Stockholm's schools";
+    document.title = school ? `${school.name} | Skolväg` : view === "find" ? "Schools near you | Skolväg" : view === "compare" ? "Compare | Skolväg" : view === "method" ? "How we check | Skolväg" : view === "data" ? "Data | Skolväg" : "Skolväg: schools in Stockholm county";
     if (view !== "find") scrollTo(0, 0);
   }, [view, school]);
   return (
@@ -50,7 +50,7 @@ function Shell() {
       {cmp.length > 0 && view !== "compare" && (
         <a href="#compare" style={{ position: "fixed", right: 20, bottom: 20, zIndex: 40, background: "var(--ink)", color: "var(--paper)", textDecoration: "none", padding: "12px 18px", display: "flex", gap: 10, alignItems: "center", boxShadow: "4px 4px 0 var(--pink)", fontWeight: 600 }}>
           <span style={{ display: "flex", gap: 4 }}>{cmp.map((id, i) => <i key={id} style={{ width: 12, height: 12, borderRadius: "50%", background: CMP_INK[i], display: "inline-block" }} />)}</span>
-          {cmp.length === 1 ? "1 in your notebook · add another" : `Compare ${cmp.length} →`}
+          {cmp.length === 1 ? "1 saved. Save one more to compare" : `Compare ${cmp.length} saved schools`}
         </a>
       )}
       {toastMsg && <div role="status" style={{ position: "fixed", left: "50%", bottom: 80, transform: "translateX(-50%)", zIndex: 60, background: "var(--card)", border: "1.5px solid var(--ink)", padding: "10px 16px", boxShadow: "4px 4px 0 var(--sun)" }}>{toastMsg}</div>}

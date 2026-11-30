@@ -31,11 +31,14 @@ export function values(D: Data, key: string): number[] {
   if (!v) { v = D.schools.map(s => getVal(s, key)).filter((x): x is number => x != null && isFinite(x)).sort((a, b) => a - b); c.set(key, v); }
   return v;
 }
-/** Same definition as SQL percent_rank(): the share of other schools with a lower value, 0–100. */
+/** Where a school sits among the other schools, 0 to 100: the share with a lower value, counting ties as half.
+ *  Ties matter for survey shares, where many schools report the same figure (often 100 %). */
 export function pctRank(D: Data, key: string, v: number): number {
   const a = values(D, key); if (a.length < 2) return 50;
-  let lo = 0, hi = a.length; while (lo < hi) { const m = (lo + hi) >> 1; if (a[m] < v) lo = m + 1; else hi = m; }
-  return Math.round((100 * lo) / (a.length - 1));
+  const first = (pred: (x: number) => boolean) => { let lo = 0, hi = a.length; while (lo < hi) { const m = (lo + hi) >> 1; if (pred(a[m])) lo = m + 1; else hi = m; } return lo; };
+  const below = first(x => x < v), atOrBelow = first(x => x <= v);
+  const tiedOthers = Math.max(0, atOrBelow - below - 1);
+  return Math.round((100 * (below + tiedOthers / 2)) / (a.length - 1));
 }
 const med = (a: number[]) => (a.length ? (a.length % 2 ? a[a.length >> 1] : (a[a.length / 2 - 1] + a[a.length / 2]) / 2) : NaN);
 /** The county's typical value. Uses the published county medians where the first site does. */

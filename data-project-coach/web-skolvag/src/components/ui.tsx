@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { place, typical, getVal, FIGS } from "../lib/county";
-import { fmtDate } from "../lib/format";
+import { cap, fmtDate } from "../lib/format";
 import type { Approach, Data, School } from "../lib/types";
 import { SHORT } from "../lib/constants";
 
@@ -19,7 +19,7 @@ export function TopBar({ view, n }: { view: View; n: number }) {
   return (
     <header className="top">
       <div className="wrap">
-        <a className="brand" href="#home"><b>Skolväg</b><span className="eyebrow">A checked guide to the schools of Stockholms län</span></a>
+        <a className="brand" href="#home"><b>Skolväg</b><span className="tag">Schools in Stockholm county</span></a>
         <nav className="nav" aria-label="Main">
           <a href="#find" aria-current={cur(["find", "school"])}>The map</a>
           <a href="#method" aria-current={cur("method")}>How we check</a>
@@ -46,7 +46,7 @@ export function Emblem({ id, size = 88 }: { id: string; size?: number }) {
 }
 
 export const Stamp = ({ children }: { children: ReactNode }) => <span className="stamp">{children}</span>;
-export const levelWords = (l: Approach["lvl"]) => (l === "E" ? "says it outright" : "the website suggests it");
+export const levelWords = (l: Approach["lvl"]) => (l === "E" ? "stated outright" : "suggested by the website");
 export const monthYear = (d: string | null | undefined) => (d ? fmtDate(d).replace(/^\d+\s/, "") : "");
 
 export function QuoteBlock({ a, big }: { a: Approach; big?: boolean }) {
@@ -56,7 +56,7 @@ export function QuoteBlock({ a, big }: { a: Approach; big?: boolean }) {
       <div style={{ display: "flex", flexDirection: "column", gap: 8, minWidth: 0 }}>
         <q lang="sv">{a.q}</q>
         <span style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", fontSize: 14 }}>
-          <b>{a.sub || SHORT[a.cat]}</b><span className="small">· {levelWords(a.lvl)}</span>
+          <b>{a.sub || SHORT[a.cat]}</b><span className="small">{cap(levelWords(a.lvl))}</span>
           {a.date && <Stamp>Checked {fmtDate(a.date)}</Stamp>}
           {a.url && <a href={a.url} target="_blank" rel="noreferrer" className="small">source ↗</a>}
         </span>
@@ -78,9 +78,9 @@ export function NoProfile({ s }: { s: School }) {
 export function Key() {
   return (
     <div className="key">
-      <span><span className="sq" />Measured — compared with the county’s typical school</span>
-      <span><span className="qm" style={{ fontSize: 30, width: 12 }} aria-hidden="true">“</span>The school says — quoted from its website, checked by a person</span>
-      <span><span className="ns" />Not stated — the website doesn’t say. It may still be true.</span>
+      <span><span className="sq" /><span><b>Measured.</b> Compared with the county’s typical school.</span></span>
+      <span><span className="qm" style={{ fontSize: 30, width: 12 }} aria-hidden="true">“</span><span><b>The school says.</b> Quoted from its website, checked by a person.</span></span>
+      <span><span className="ns" /><span><b>Not stated.</b> The website doesn’t say. It may still be true.</span></span>
     </div>
   );
 }
@@ -104,10 +104,10 @@ export function RulerRow({ D, s, k }: { D: Data; s: School; k: string }) {
 }
 
 /** Compact one-line version for result cards. */
-export function measuredLine(D: Data, s: School, k: string): { k: string; w: string; f: string } | null {
+export function measuredLine(D: Data, s: School, k: string): { k: string; v: string; w: string; c: string } | null {
   const f = FIGS[k], v = getVal(s, k), pl = place(D, s, k);
   if (!f || v == null || !pl) return null;
-  return { k: f.label, w: pl.words, f: `${f.show(v)} · county ${f.show(typical(D, k))}` };
+  return { k: f.label, v: f.show(v), w: pl.words, c: `county ${f.show(typical(D, k))}` };
 }
 
 /** Small trend line with the county's typical value as a dashed line. */

@@ -38,11 +38,12 @@ type PF = { properties: Record<string, string | undefined>; geometry: { coordina
 function fromPhoton(f: PF): Place | null {
   const p = f.properties, [lon, lat] = f.geometry.coordinates;
   if (p.countrycode && p.countrycode !== "SE") return null;
+  if (p.county && !/stockholm/i.test(p.county)) return null; // the box also touches Uppsala and Södermanland
   const street = p.street ? p.street + (p.housenumber ? " " + p.housenumber : "") : null;
   const label = street ?? p.name; if (!label) return null;
   const where = [...new Set([p.locality, p.district, p.city ?? p.county].filter(Boolean) as string[])].filter(w => w !== label).slice(0, 2).join(", ");
   const kind = p.housenumber ? "Address" : p.osm_key === "highway" ? "Street" : p.osm_key === "place" ? "Area" : p.osm_key === "amenity" || p.osm_key === "building" ? "Place" : "Place";
-  return { label, type: where ? `${kind} · ${where}` : kind, lat, lon, key: `${p.osm_type}${p.osm_id}` };
+  return { label, type: where ? `${kind}, ${where}` : kind, lat, lon, key: `${p.osm_type}${p.osm_id}` };
 }
 
 export function PlaceInput({ id, className = "blank", placeholder = "your area" }: { id: string; className?: string; placeholder?: string }) {
@@ -62,7 +63,7 @@ export function PlaceInput({ id, className = "blank", placeholder = "your area" 
     setState("loading");
     const t = window.setTimeout(() => {
       ctl.current?.abort(); const c = new AbortController(); ctl.current = c;
-      const u = `${PHOTON}?q=${encodeURIComponent(q)}&limit=7&bbox=${BBOX}&lat=59.33&lon=18.06`;
+      const u = `${PHOTON}?q=${encodeURIComponent(q)}&limit=10&bbox=${BBOX}&lat=59.33&lon=18.06`;
       fetch(u, { signal: c.signal }).then(r => (r.ok ? r.json() : Promise.reject(r.status)))
         .then((j: { features: PF[] }) => { const seen = new Set<string>(); setRemote(j.features.map(fromPhoton).filter((p): p is Place => !!p && !seen.has(p.label + p.type) && !!seen.add(p.label + p.type)).slice(0, 6)); setState("ok"); })
         .catch(e => { if ((e as Error)?.name !== "AbortError") { setRemote([]); setState("offline"); } });
@@ -95,7 +96,7 @@ export function PlaceInput({ id, className = "blank", placeholder = "your area" 
             <li key={p.key + i} id={`${id}-o${i}`} role="option" aria-selected={i === idx} onPointerDown={e => { e.preventDefault(); choose(p); }}>{p.label}<span>{p.type}</span></li>
           ))}
           {!items.length && <li aria-disabled="true">{state === "loading" ? "Looking up addresses…" : "No match in Stockholm county. Try a street or area."}</li>}
-          <li aria-hidden="true" style={{ cursor: "default", fontSize: 11, color: "var(--muted)", background: "none" }}>{state === "offline" ? "Address search is offline — showing areas from the school register" : "Address search © OpenStreetMap contributors · Photon"}</li>
+          <li aria-hidden="true" style={{ cursor: "default", fontSize: 11, color: "var(--muted)", background: "none" }}>{state === "offline" ? "Address search is offline, so we’re showing areas from the school register." : "Address search: Photon, © OpenStreetMap contributors"}</li>
         </ul>
       )}
     </span>

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { SVT, SVWHO } from "../lib/constants";
 import { cap, fmt, fmtDate, km, store } from "../lib/format";
 import { useApp } from "../lib/store";
@@ -23,6 +23,24 @@ function summary(D: ReturnType<typeof useApp>["D"], s: S): string {
   return bits.length ? cap(bits.join("; ")) + "." : "Few figures are published for this school.";
 }
 
+/** The school's name as large as it can be without breaking a word: it may wrap between words, never inside one. */
+function FitTitle({ text }: { text: string }) {
+  const ref = useRef<HTMLHeadingElement>(null);
+  useLayoutEffect(() => {
+    const el = ref.current; if (!el) return;
+    const fit = () => {
+      let size = Math.min(140, Math.max(48, innerWidth * 0.1));
+      el.style.fontSize = size + "px";
+      while (size > 28 && el.scrollWidth > el.clientWidth + 1) { size = Math.floor(size * 0.94); el.style.fontSize = size + "px"; }
+    };
+    fit();
+    document.fonts?.ready.then(fit);
+    const ro = new ResizeObserver(fit); ro.observe(el.parentElement!);
+    return () => ro.disconnect();
+  }, [text]);
+  return <h1 ref={ref}>{text}</h1>;
+}
+
 export function School({ s }: { s: S }) {
   const { D, home, cmp, toggleCmp } = useApp();
   const [who, setWho] = useState<"parents" | "ak5" | "ak8">(s.sv?.parents ? "parents" : s.sv?.ak5 ? "ak5" : "ak8");
@@ -37,11 +55,11 @@ export function School({ s }: { s: S }) {
     <>
       <section className="wrap sch-hero">
         <div style={{ flex: "1.3 1 560px", minWidth: 0, display: "flex", flexDirection: "column", gap: 20 }}>
-          <span className="eyebrow">{s.addr} · {s.org} · {s.grades} · {s.mun}</span>
-          <h1>{s.name}</h1>
+          <span className="meta">{s.addr}, {s.mun}. {cap(s.org)} school, {s.grades}.</span>
+          <FitTitle text={s.name} />
           <p className="serif" style={{ margin: 0, fontSize: "clamp(20px, 2.2vw, 27px)", lineHeight: 1.35, maxWidth: 680 }}>{summary(D, s)}</p>
           <div style={{ display: "flex", gap: 14, alignItems: "center", flexWrap: "wrap", paddingTop: 8 }}>
-            <button className={"btn" + (inCmp ? " dark" : "")} onClick={() => toggleCmp(s.id)} aria-pressed={inCmp}>{inCmp ? "✓ In your notebook" : "+ Add to notebook"}</button>
+            <button className={"btn" + (inCmp ? " dark" : "")} onClick={() => toggleCmp(s.id)} aria-pressed={inCmp}>{inCmp ? "✓ Saved" : "+ Save this school"}</button>
             {cmp.length > 1 && <a className="btn line" href="#compare">Compare {cmp.length}</a>}
             {s.web && <a href={s.web} target="_blank" rel="noreferrer">School website ↗</a>}
             {d != null && <span className="hand" style={{ fontSize: 30, color: "var(--pink-ink)" }}>{tripText(d, travel)} from {home?.label}</span>}
@@ -49,22 +67,21 @@ export function School({ s }: { s: S }) {
         </div>
         <div style={{ flex: "1 1 360px", minWidth: 0, position: "relative", display: "flex", justifyContent: "center" }}>
           <Emblem id={s.id} size={340} />
-          {lastCheck && <div className="bigstamp" aria-label={`Profile checked ${fmtDate(lastCheck)} by a person`}><span>PROFILE</span><b>CHECKED</b><span>{fmtDate(lastCheck).toUpperCase()}</span><span>BY A PERSON</span></div>}
+          {lastCheck && <div className="bigstamp" aria-label={`Profile checked ${fmtDate(lastCheck)} by a person`}><span>Profile</span><b>checked</b><span>{fmtDate(lastCheck)}</span><span>by a person</span></div>}
         </div>
       </section>
 
       <section className="band"><div className="wrap sec row" style={{ paddingTop: 64, paddingBottom: 64 }}>
         <div style={{ flex: "1 1 320px", display: "flex", flexDirection: "column", gap: 14 }}>
-          <span className="eyebrow" style={{ color: "var(--pink-ink)" }}>How it teaches · the school says</span>
-          <h2>{s.approach.length ? (s.approach[0].sub || "Teaching profile") : "No profile described"}</h2>
-          <p className="small" style={{ margin: 0, fontSize: 16 }}>{s.approach.length ? <>Quoted from the school’s own website, in Swedish, and checked by a person. <b style={{ color: "var(--ink)" }}>“{cap(levelWords(s.approach[0].lvl))}”</b> means {s.approach[0].lvl === "E" ? "the school states it directly" : "the website describes it without naming it outright"}.</> : "We read the school’s website and found no particular teaching profile described."}</p>
+          <h2>How it <em>teaches</em></h2>
+          <p className="small" style={{ margin: 0, fontSize: 16 }}>{s.approach.length ? <>What the school says on its own website, quoted in Swedish and checked by a person. “Stated outright” means the school names it. “Suggested by the website” means the website describes it without naming it.</> : "We read the school’s website and found no particular teaching profile described."}</p>
         </div>
         <div style={{ flex: "1.5 1 560px", minWidth: 0, display: "flex", flexDirection: "column", gap: 22 }}>
           {s.approach.length ? s.approach.map((a, i) => (
             <figure className="fig" key={i} style={{ margin: 0, borderLeft: "6px solid var(--pink)", paddingLeft: 28, display: "flex", flexDirection: "column", gap: 12 }}>
               <blockquote lang="sv">“{a.q}”</blockquote>
               <figcaption style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap", fontSize: 14 }}>
-                <b>{a.sub}</b><span className="small">· {levelWords(a.lvl)}</span>
+                <b>{a.sub}</b><span className="small">{cap(levelWords(a.lvl))}</span>
                 {a.url && <a href={a.url} target="_blank" rel="noreferrer">source ↗</a>}
                 {a.date && <Stamp>Checked {fmtDate(a.date)}</Stamp>}
               </figcaption>
@@ -75,23 +92,23 @@ export function School({ s }: { s: S }) {
 
       <section className="wrap sec" style={{ display: "flex", flexDirection: "column", gap: 24 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", flexWrap: "wrap", gap: 16 }}>
-          <h2>Measured, <em>against the other {fmt(D.schools.length - 1)}</em></h2>
+          <h2>How it <em>compares</em></h2>
           <span className="small" style={{ display: "flex", gap: 18, flexWrap: "wrap" }}><span>▬ middle half of schools</span><span>│ county typical</span><span style={{ color: "var(--blue)" }}>● {s.name}</span></span>
         </div>
         <div style={{ borderTop: "1.5px solid var(--ink)" }}>
           {["teachers", "ptr", ...(s.g.includes(9) ? ["salsa"] : []), ...(s.g.includes(6) ? ["np6"] : []), ...(s.g.includes(9) ? ["np9", "pass9"] : []), "sv:parents:sat", "green"].map(k => <RulerRow key={k} D={D} s={s} k={k} />)}
         </div>
-        <p className="small" style={{ margin: 0, maxWidth: 820 }}>Words follow where the school sits among all schools with that figure: lowest fifth, a bit below, the middle, a bit above, top fifth. The exact figure and the county’s typical value are always beside them.</p>
+        <p className="small" style={{ margin: 0, maxWidth: 820 }}>Compared with the other {fmt(D.schools.length - 1)} schools in the county. The words say where the school sits among schools with that figure, from the lowest fifth to the top fifth. The exact figure and the county’s typical value are beside them.</p>
       </section>
 
       {s.g.includes(9) && <section className="band"><div className="wrap sec row" style={{ alignItems: "start" }}>
         <div style={{ flex: "1 1 380px", display: "flex", flexDirection: "column", gap: 12 }}>
-          <span className="eyebrow" style={{ color: "var(--blue)" }}>■ Results compared with similar pupils · SALSA</span>
+          <h2 style={{ fontSize: 34 }}>Year 9 results, <em>compared with similar pupils</em></h2>
           {x ? <>
             <span className="serif" style={{ fontSize: 110, lineHeight: .85, letterSpacing: "-0.05em", color: "var(--blue)" }}>{gapText(x.r3)}</span>
-            <span className="serif" style={{ fontSize: 24, lineHeight: 1.25 }}>merit points {x.r3 >= 0 ? "above" : "below"} what Skolverket expects for these pupils, year 9 · {BAND[x.band].toLowerCase()}.</span>
+            <span className="serif" style={{ fontSize: 24, lineHeight: 1.25 }}>merit points {x.r3 >= 0 ? "above" : "below"} what Skolverket expects for these pupils in year 9 ({BAND[x.band].toLowerCase()}).</span>
             <span className="hand" style={{ fontSize: 27, lineHeight: 1.1, color: "var(--pink-ink)" }}>Most Stockholm schools beat that expectation. The county’s typical school is {gapText(typical(D, "salsa"))}, so this is {place(D, s, "salsa")!.words} here.</span>
-            <span className="small">{x.years === 1 ? schoolYear(x.year) + " only" : `Average ${schoolYear(x.first)} to ${schoolYear(x.year)}`} · {x.n >= 5 ? `${x.rank} of ${x.n} year 9 schools in ${s.mun}` : `above ${fmt(x.pctBelow)} % of year 9 schools in the county`}{x.act != null && x.exp != null ? ` · ${schoolYear(x.year)}: merit value ${fmt(x.act)}, expected ${fmt(x.exp)}` : ""}. It takes parents’ education, newly arrived pupils and the share of boys into account.</span>
+            <span className="small">{x.years === 1 ? schoolYear(x.year) + " only." : `Average of ${schoolYear(x.first)} to ${schoolYear(x.year)}.`} {x.n >= 5 ? `Number ${x.rank} of ${x.n} year 9 schools in ${s.mun}.` : `Above ${fmt(x.pctBelow)} % of year 9 schools in the county.`}{x.act != null && x.exp != null ? ` In ${schoolYear(x.year)} the merit value was ${fmt(x.act)}, against ${fmt(x.exp)} expected.` : ""} Skolverket’s SALSA model takes parents’ education, newly arrived pupils and the share of boys into account.</span>
           </> : <p className="serif" style={{ fontSize: 22 }}>Not published for this school. Skolverket only calculates it for schools with at least 15 pupils in year 9 and background data for most of them.</p>}
         </div>
         {salsaPers.length > 1 && <div style={{ flex: "1.3 1 520px", minWidth: 0 }}><SalsaChart s={s} pers={salsaPers} /></div>}
@@ -104,7 +121,7 @@ export function School({ s }: { s: S }) {
           <div className="seg" role="tablist" aria-label="Whose answers" style={{ borderColor: "var(--paper)" }}>
             {(Object.keys(SVWHO) as (keyof typeof SVWHO)[]).map(k => <button key={k} role="tab" aria-selected={who === k} disabled={!s.sv?.[k]} onClick={() => setWho(k)} style={{ background: who === k ? "var(--paper)" : "transparent", color: who === k ? "var(--ink)" : "var(--paper)", borderColor: "var(--paper)" }}>{SVWHO[k]}</button>)}
           </div>
-          {g && <span className="mono" style={{ fontSize: 12, color: "#B8B0A0" }}>{fmt(Math.max(...Object.values(g).map(t => t?.n ?? 0)))} ANSWERS</span>}
+          {g && <span style={{ fontSize: 14, color: "#B8B0A0" }}>{fmt(Math.max(...Object.values(g).map(t => t?.n ?? 0)))} answers</span>}
         </div>
         <div style={{ flex: "2 1 600px", display: "flex", flexDirection: "column", gap: 18 }}>
           {g ? SVT.map(([k, l]) => { const t = g[k as "sat"]; if (!t) return null; const m = typical(D, `sv:${who}:${k}`); return (
@@ -122,25 +139,25 @@ export function School({ s }: { s: S }) {
 
       <section className="wrap sec" style={{ display: "flex", flexDirection: "column", gap: 28 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", flexWrap: "wrap", gap: 16 }}>
-          <h2>Everyday life — <em>said</em> and <em>measured</em></h2><span className="hand" style={{ fontSize: 24 }}>never mixed up</span>
+          <h2>Everyday <em>life</em></h2>
         </div>
         <div className="grid2" style={{ borderTop: "1.5px solid var(--ink)" }}>
           <div style={{ padding: "26px 32px 26px 0", borderRight: "1.5px solid var(--rule)", display: "flex", flexDirection: "column", gap: 18 }}>
-            <span className="eyebrow" style={{ color: "var(--pink-ink)" }}>“ The school says</span>
+            <span className="eyebrow" style={{ color: "var(--pink-ink)" }}>What the website says</span>
             {SAYS.map(([k, l]) => { const f = fact(s, k); return f ? (
               <div key={k} style={{ display: "flex", flexDirection: "column", gap: 4 }}><b>{l}{k === "schoolyard_described" ? ": " + f.v.replace(/\//g, ", ") : f.v === "yes" ? "" : ": " + f.v}</b>{f.q && <span lang="sv" className="serif" style={{ fontSize: 18, lineHeight: 1.4, fontStyle: "italic" }}>“{f.q}”</span>}</div>
             ) : null; })}
             <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-              {SAYS.filter(([k]) => !fact(s, k)).map(([k, l]) => <span key={k} style={{ display: "flex", gap: 10, alignItems: "center", fontSize: 15 }}><span className="ns" /><b>{l}</b> — not stated</span>)}
+              {SAYS.filter(([k]) => !fact(s, k)).map(([k, l]) => <span key={k} style={{ display: "flex", gap: 10, alignItems: "center", fontSize: 15 }}><span className="ns" /><span><b>{l}:</b> not stated</span></span>)}
               <span className="small">Not stated means the website doesn’t say. The school may still have it.</span>
             </div>
           </div>
           <div style={{ padding: "26px 0 26px 32px", display: "flex", flexDirection: "column", gap: 22 }}>
-            <span className="eyebrow" style={{ color: "var(--blue)" }}>■ Measured</span>
+            <span className="eyebrow" style={{ color: "var(--blue)" }}>What we measured</span>
             {s.set.greenPct != null && <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-              <b>Green within 300 m: {s.set.greenPct} % — {s.set.green} (typical {fmt(typical(D, "green"))} %)</b>
+              <b>Green within 300 m: {s.set.greenPct} %, {s.set.green} (county {fmt(typical(D, "green"))} %)</b>
               <div style={{ position: "relative", display: "flex", height: 34, border: "2px solid var(--ink)" }}><span className="ink" style={{ width: s.set.greenPct + "%", background: "var(--green)" }} /><span style={{ flex: 1, background: "repeating-linear-gradient(45deg, transparent 0 6px, rgba(29,27,46,.18) 6px 7px)" }} /><span style={{ position: "absolute", left: typical(D, "green") + "%", top: -8, width: 3, height: 46, background: "var(--ink)" }} /></div>
-              <span className="tiny">Naturvårdsverket land cover · tick = county typical</span>
+              <span className="tiny">Naturvårdsverket land cover. The black tick is the county’s typical school.</span>
             </div>}
             <div style={{ display: "flex", flexDirection: "column", gap: 4 }}><b>Fritidshem (after-school care): {(() => { const v = fact(s, "fritidshem_registered")?.v; return v === "yes" ? "yes" : v ? (v.startsWith("not applicable") ? "no years F–5 here" : "not at this school") : "not reported"; })()}</b><span className="tiny">Skolverket school register</span></div>
           </div>
@@ -149,7 +166,7 @@ export function School({ s }: { s: S }) {
 
       <section className="band" id="figures"><div className="wrap sec" style={{ display: "flex", flexDirection: "column", gap: 40 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", flexWrap: "wrap", gap: 16 }}>
-          <div><span className="eyebrow">Field notes</span><h2>Full figures</h2></div>
+          <h2>All <em>figures</em></h2>
           <span className="small" style={{ maxWidth: 460 }}>Everything we hold for this school, with the county’s typical value. Raw results are not adjusted for pupils’ backgrounds.</span>
         </div>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))", gap: 24 }}>
@@ -164,8 +181,8 @@ export function School({ s }: { s: S }) {
         </div>
         <span className="small">Dashed line: the county’s typical value today.</span>
         <div className="grid3">
-          <FigTable title="National tests by subject" src="Skolverket · grade points, A = 20" rows={[["ma6", "Maths, year 6", 1], ["sv6", "Swedish, year 6", 1], ["en6", "English, year 6", 1], ["ma9", "Maths, year 9", 1], ["sv9", "Swedish, year 9", 1], ["en9", "English, year 9", 1]]} s={s} />
-          <FigTable title="Outcomes" src="Skolverket · right column = county" rows={[["pass6", "Passed all subjects, year 6", 0, " %"], ["pass9", "Passed all subjects, year 9", 0, " %"], ["merit9", "Merit rating, year 9", 0], ["elig", "Eligible for upper secondary", 0, " %"]]} s={s} />
+          <FigTable title="National tests by subject" src="Skolverket. Grade points, where A is 20." rows={[["ma6", "Maths, year 6", 1], ["sv6", "Swedish, year 6", 1], ["en6", "English, year 6", 1], ["ma9", "Maths, year 9", 1], ["sv9", "Swedish, year 9", 1], ["en9", "English, year 9", 1]]} s={s} />
+          <FigTable title="Outcomes" src="Skolverket. Right column: the county." rows={[["pass6", "Passed all subjects, year 6", 0, " %"], ["pass9", "Passed all subjects, year 9", 0, " %"], ["merit9", "Merit rating, year 9", 0], ["elig", "Eligible for upper secondary", 0, " %"]]} s={s} />
           <FigTable title="Teachers and support" src="Skolverket" rows={[["teachers", "Fully qualified teachers", 0, " %"], ["ptr", "Pupils per teacher", 1], ["spec", "Special educators (specialpedagoger)", 1], ["stp", "Special teachers, full-time posts", 1]]} s={s} />
         </div>
       </div></section>
@@ -173,15 +190,15 @@ export function School({ s }: { s: S }) {
       <section className="wrap" style={{ paddingTop: 56, paddingBottom: 24 }}>
         <div className="school-box">
           <div style={{ display: "flex", flexDirection: "column", gap: 6, maxWidth: 760 }}>
-            <span className="eyebrow">From the school · not checked by us</span>
+            <b>From the school (not checked by us)</b>
             <span>{s.name} hasn’t added anything yet. Schools will be able to add photos and open-house dates here. It always sits in this box, apart from what we checked, and no school can pay to rank higher.</span>
           </div>
-          <a href="#method" style={{ fontWeight: 600 }}>How we check →</a>
+          <a href="#method" style={{ fontWeight: 600 }}>How we check</a>
         </div>
       </section>
-      <footer className="wrap mono" style={{ fontSize: 12, lineHeight: 1.8, paddingTop: 24, paddingBottom: 56, display: "flex", gap: 32, flexWrap: "wrap" }}>
-        <span style={{ flex: "0 0 160px", letterSpacing: ".1em" }}>SOURCES</span>
-        <span style={{ flex: "1 1 600px" }}>Skolverket statistics ({D.periods.teachers}) · SALSA · National tests ({D.periods.np6}) · School survey spring 2026 · Profile and everyday life: the school’s website{lastCheck ? `, read ${fmtDate(lastCheck)}` : ""} · Green: Naturvårdsverket · School unit code {s.id}. Every figure is read with SQL in your browser: <a href="#data">see how</a>.</span>
+      <footer className="wrap foot">
+        <b>Sources</b>
+        <span>Skolverket statistics ({D.periods.teachers}), SALSA and national tests ({D.periods.np6}). Skolverket school survey, spring 2026. Profile and everyday life: the school’s website{lastCheck ? `, read ${fmtDate(lastCheck)}` : ""}. Green: Naturvårdsverket. School unit code {s.id}. Every figure is read with SQL in your browser: <a href="#data">see how</a>.</span>
       </footer>
     </>
   );

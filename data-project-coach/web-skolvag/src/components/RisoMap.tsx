@@ -29,14 +29,15 @@ const PAINT: [RegExp, string, string][] = [
 ];
 export const CMP_INK = ["#FFB511", "#FF5DA2", "#6E93F0", "#00A95C"];
 
-export function RisoMap({ sel, onSelect, travel, height }: { sel: string | null; onSelect: (id: string | null) => void; travel: Travel; height?: string }) {
+export function RisoMap({ sel, onSelect, travel, height, hover = null, onHover }: { sel: string | null; onSelect: (id: string | null) => void; travel: Travel; height?: string; hover?: string | null; onHover?: (id: string | null) => void }) {
   const { D, R, cmp, home, P, picking, setPicking, setHome } = useApp();
   const wrap = useRef<HTMLDivElement>(null), cv = useRef<HTMLCanvasElement>(null), tip = useRef<HTMLDivElement>(null);
   const map = useRef<maplibregl.Map | null>(null);
-  const st = useRef({ R, cmp, home, P, sel, picking, travel, hover: null as string | null });
-  st.current = { ...st.current, R, cmp, home, P, sel, picking, travel };
+  const st = useRef({ R, cmp, home, P, sel, picking, travel, hover: hover as string | null });
+  st.current = { ...st.current, R, cmp, home, P, sel, picking, travel, hover };
   const draw = useRef<() => void>(() => {});
   const selRef = useRef(onSelect); selRef.current = onSelect;
+  const hovRef = useRef(onHover); hovRef.current = onHover;
 
   useEffect(() => {
     const MS = D.schools.filter(s => s.lat != null);
@@ -97,8 +98,9 @@ export function RisoMap({ sel, onSelect, travel, height }: { sel: string | null;
       return best;
     };
     m.on("move", () => draw.current()); m.on("load", () => { resize(); draw.current(); }); m.on("resize", () => { resize(); draw.current(); });
-    m.on("mousemove", e => { if (st.current.picking) return; const h = hit(e.point.x, e.point.y); st.current.hover = h; m.getCanvas().style.cursor = h ? "pointer" : ""; draw.current(); });
-    m.on("mouseout", () => { st.current.hover = null; draw.current(); });
+    let last: string | null = null;
+    m.on("mousemove", e => { if (st.current.picking) return; const h = hit(e.point.x, e.point.y); m.getCanvas().style.cursor = h ? "pointer" : ""; if (h !== last) { last = h; st.current.hover = h; hovRef.current?.(h); draw.current(); } });
+    m.on("mouseout", () => { last = null; st.current.hover = null; hovRef.current?.(null); draw.current(); });
     m.on("click", e => {
       if (st.current.picking) { setPicking(false); setHome({ lat: e.lngLat.lat, lon: e.lngLat.lng, label: "your home" }); return; }
       selRef.current(hit(e.point.x, e.point.y));
@@ -107,7 +109,7 @@ export function RisoMap({ sel, onSelect, travel, height }: { sel: string | null;
     return () => { ro.disconnect(); m.remove(); map.current = null; };
   }, [D]);
 
-  useEffect(() => { draw.current(); }, [R, cmp, home, P, sel, travel]);
+  useEffect(() => { draw.current(); }, [R, cmp, home, P, sel, travel, hover]);
   // Zoom to the home circle when home or distance changes.
   useEffect(() => {
     const m = map.current; if (!m || !home) return;
@@ -122,7 +124,7 @@ export function RisoMap({ sel, onSelect, travel, height }: { sel: string | null;
   return (
     <div className="mapbox" style={height ? { height } : undefined}>
       <div ref={wrap} style={{ position: "absolute", inset: 0 }} aria-label="Map of schools. Dots fill up with how many of your wishes a school meets." role="region" />
-      <canvas ref={cv} />
+      <canvas ref={cv} className="dots" />
       <div className="mapctl">
         <button aria-label="Zoom in" onClick={() => map.current?.zoomIn()}>+</button>
         <button aria-label="Zoom out" onClick={() => map.current?.zoomOut()}>−</button>
