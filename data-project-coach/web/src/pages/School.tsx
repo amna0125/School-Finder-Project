@@ -181,8 +181,8 @@ export function School({ s }: { s: S }) {
         </div>
         <span className="small">Dashed line: the county’s typical value today.</span>
         <div className="grid3">
-          <FigTable title="National tests by subject" src="Skolverket. Grade points, where A is 20." rows={[["ma6", "Maths, year 6", 1], ["sv6", "Swedish, year 6", 1], ["en6", "English, year 6", 1], ["ma9", "Maths, year 9", 1], ["sv9", "Swedish, year 9", 1], ["en9", "English, year 9", 1]]} s={s} />
-          <FigTable title="Outcomes" src="Skolverket. Right column: the county." rows={[["pass6", "Passed all subjects, year 6", 0, " %"], ["pass9", "Passed all subjects, year 9", 0, " %"], ["merit9", "Merit rating, year 9", 0], ["elig", "Eligible for upper secondary", 0, " %"]]} s={s} />
+          <FigTable title="National tests by subject" src="Skolverket. Grade points, where A is 20. Dashed line: the county’s typical school." rows={[["ma6", "Maths, year 6", 1], ["sv6", "Swedish, year 6", 1], ["en6", "English, year 6", 1], ["ma9", "Maths, year 9", 1], ["sv9", "Swedish, year 9", 1], ["en9", "English, year 9", 1]]} s={s} />
+          <FigTable title="Outcomes" src="Skolverket. Dashed line: the county’s typical school." rows={[["pass6", "Passed all subjects, year 6", 0, " %"], ["pass9", "Passed all subjects, year 9", 0, " %"], ["merit9", "Merit rating, year 9", 0], ["elig", "Eligible for upper secondary", 0, " %"]]} s={s} />
           <FigTable title="Teachers and support" src="Skolverket" rows={[["teachers", "Fully qualified teachers", 0, " %"], ["ptr", "Pupils per teacher", 1], ["spec", "Special educators (specialpedagoger)", 1], ["stp", "Special teachers, full-time posts", 1]]} s={s} />
         </div>
       </div></section>
@@ -204,16 +204,30 @@ export function School({ s }: { s: S }) {
   );
 }
 
+/** Figures as bars on a fixed scale, with the county's typical school as a dashed line. */
 function FigTable({ title, src, rows, s }: { title: string; src: string; rows: [string, string, number, string?][]; s: S }) {
   const { D } = useApp();
   const shown = rows.filter(([k]) => s.m[k]);
   if (!shown.length) return null;
+  const scale = (k: string, u: string, v: number | null, c: number | undefined) =>
+    u === " %" ? 100 : /^(ma|sv|en)[69]$/.test(k) ? 20 : k === "merit9" ? 340 : Math.max(v ?? 0, c ?? 0) * 1.3 || 1;
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
       <span className="serif" style={{ fontSize: 24 }}>{title}</span><span className="tiny">{src}</span>
-      <div style={{ borderTop: "1.5px solid var(--ink)" }}>
-        {shown.map(([k, l, dec, u = ""]) => { const m = s.m[k]; return (
-          <div className="ft" key={k}><span>{l}</span><b>{m.v == null ? (m.st === "few" ? "few pupils" : "–") : fmt(m.v, dec) + u}</b><span>{D.county[k] != null ? fmt(D.county[k], dec) + u : ""}</span></div>); })}
+      <div className="figbars">
+        {shown.map(([k, l, dec, u = ""]) => {
+          const m = s.m[k], c = D.county[k] ?? undefined, max = scale(k, u, m.v, c);
+          return (
+            <div key={k} className="figbar">
+              <span className="small" style={{ color: "var(--ink)" }}>{l}{k === "ptr" ? <span className="tiny"> (shorter bar: smaller groups)</span> : null}</span>
+              <span className={"hbar" + (m.v == null ? " hatch" : "")} role="img" aria-label={`${l}: ${m.v == null ? "not published" : fmt(m.v, dec) + u}${c != null ? `, county ${fmt(c, dec)}${u}` : ""}`}>
+                {m.v != null && <b style={{ width: Math.min(100, (m.v / max) * 100) + "%", background: "#6E93F0" }} />}
+                {c != null && <i style={{ left: Math.min(100, (c / max) * 100) + "%" }} />}
+                <em>{m.v == null ? (m.st === "few" ? "Too few pupils" : "Not reported") : fmt(m.v, dec) + u}</em>
+              </span>
+              {c != null && <span className="tiny">county {fmt(c, dec)}{u}</span>}
+            </div>);
+        })}
       </div>
     </div>
   );

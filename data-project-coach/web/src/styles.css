@@ -347,3 +347,7 @@ pre.expr.sm { margin: 0; padding: 4px 10px 6px; font-size: 10.5px; }
 .lin-key { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; }
 .lin-key > span { display: inline-flex; gap: 6px; align-items: center; }
 .lin-key > span:first-child { flex-basis: 100%; }
+/* School page: all figures as bars */
+.figbars { display: flex; flex-direction: column; gap: 12px; border-top: 1.5px solid var(--ink); padding-top: 12px; }
+.figbar { display: flex; flex-direction: column; gap: 4px; }
+.figbar .hbar { margin-right: 96px; height: 22px; }
