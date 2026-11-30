@@ -11,7 +11,7 @@ import type { Approach, Data, Metric, Salsa, School, Status } from "./types";
 
 export const GOLD_TABLES = [
   "school_card", "fct_school_metrics", "fct_metric_history", "school_approach",
-  "school_survey", "school_setting", "county_medians", "dim_metrics", "dim_approach_categories",
+  "school_survey", "school_setting", "county_medians", "dim_approach_categories",
   "school_salsa", "school_salsa_history",
 ] as const;
 

@@ -20,7 +20,7 @@ models:
         tests:
           - value_between: {arguments: {min: 0, max: 100}}
   - name: fct_school_metrics
-    description: "One row per school and metric: the latest value (with one-year fallback), its school year, status and the county median."
+    description: "One row per school and metric: the latest value (with one-year fallback), its school year and status. County medians are in county_medians."
     tests:
       - unique_combination: {arguments: {columns: ['school_id', 'metric_key']}}
     columns:
@@ -63,7 +63,8 @@ models:
   - name: school_setting
     tests:
       - unique_combination: {arguments: {columns: ['school_id', 'feature']}}
-  - name: dim_metrics
+  - name: county_medians
+    description: "The county median per metric (median of school values, no ranking) and the school year it describes."
     columns:
       - name: metric_key
         tests: [unique, not_null]

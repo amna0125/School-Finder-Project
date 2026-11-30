@@ -9,7 +9,7 @@ Turns the pipeline database into the tables the website reads.
 - **Silver** (`models/silver`, tables): typed and cleaned. Skolverket's symbols become a `value_status`
   (`..` few pupils, `~100` rounded, `*` teachers excluded, `.` not reported).
 - **Gold** (`models/gold`, Parquet files in `web/public/data`): `school_card`, `fct_school_metrics`,
-  `fct_metric_history`, `school_salsa`, `school_salsa_history`, `school_approach`, `school_survey`, `school_setting`, `county_medians`, `dim_metrics`,
+  `fct_metric_history`, `school_salsa`, `school_salsa_history`, `school_approach`, `school_survey`, `school_setting`, `county_medians`,
   `dim_approach_categories`.
 
 Rules: latest school year with a one-year fallback; county median (not mean, no ranking); combined national
