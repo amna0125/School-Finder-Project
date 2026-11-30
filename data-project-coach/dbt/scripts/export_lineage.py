@@ -41,7 +41,6 @@ SOURCE_ORIGIN = {  # source table -> (origins, how it was loaded)
     "schools": (["reg"], "Fetched per school by the Prefect flow, loaded with dlt"),
     "statistics": (["pe"], "Fetched per school by the Prefect flow, loaded with dlt"),
     "survey_observations": (["pe"], "Fetched per school by the Prefect flow, loaded with dlt"),
-    "register_responses": (["reg"], "Full responses saved as JSON lines on 4 November 2026, read directly by dbt"),
     "salsa_by_school": (["siris"], "Downloaded as CSV on 25 November 2026, read directly by dbt"),
     "Approach_codes": (["web"], "Coded by a person under written rules, stored in the raw database"),
     "Approach_evidence": (["web"], "Quotes with the link and the date read, stored in the raw database"),
