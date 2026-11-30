@@ -204,6 +204,10 @@ export function School({ s }: { s: S }) {
   );
 }
 
+/** Year 6 and year 9 figures are grouped, each group in its own ink. */
+const groupOf = (k: string) => (/6$/.test(k) ? "Year 6" : /9$/.test(k) || k === "elig" ? "Year 9" : null);
+const INK: Record<string, string> = { "Year 6": "#9FB8F5", "Year 9": "#2C56C8" }; // two blues: both are measured figures
+
 /** Figures as bars on a fixed scale, with the county's typical school as a dashed line. */
 function FigTable({ title, src, rows, s }: { title: string; src: string; rows: [string, string, number, string?][]; s: S }) {
   const { D } = useApp();
@@ -215,13 +219,15 @@ function FigTable({ title, src, rows, s }: { title: string; src: string; rows: [
     <div className="figcol">
       <span className="serif" style={{ fontSize: 24 }}>{title}</span><span className="tiny">{src}</span>
       <div className="figbars">
-        {shown.map(([k, l, dec, u = ""]) => {
+        {shown.map(([k, l, dec, u = ""], i) => {
           const m = s.m[k], c = D.county[k] ?? undefined, max = scale(k, u, m.v, c);
+          const g = groupOf(k), prev = i ? groupOf(shown[i - 1][0]) : null;
           return (
             <div key={k} className="figbar">
-              <span className="small" style={{ color: "var(--ink)" }}>{l}{k === "ptr" ? <span className="tiny"> (shorter bar: smaller groups)</span> : null}</span>
+              {g && g !== prev && <span className={"figgroup" + (i ? " sep" : "")}><i style={{ background: INK[g] }} />{g}</span>}
+              <span className="small" style={{ color: "var(--ink)" }}>{g ? l.replace(/, year [69]$/, "") : l}{k === "ptr" ? <span className="tiny"> (shorter bar: smaller groups)</span> : null}</span>
               <span className={"hbar" + (m.v == null ? " hatch" : "")} role="img" aria-label={`${l}: ${m.v == null ? "not published" : fmt(m.v, dec) + u}${c != null ? `, county ${fmt(c, dec)}${u}` : ""}`}>
-                {m.v != null && <b style={{ width: Math.min(100, (m.v / max) * 100) + "%", background: "#6E93F0" }} />}
+                {m.v != null && <b style={{ width: Math.min(100, (m.v / max) * 100) + "%", background: g ? INK[g] : "#6E93F0" }} />}
                 {c != null && <i style={{ left: Math.min(100, (c / max) * 100) + "%" }} />}
                 <em>{m.v == null ? (m.st === "few" ? "Too few pupils" : "Not reported") : fmt(m.v, dec) + u}</em>
               </span>
