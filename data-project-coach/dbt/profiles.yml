@@ -11,4 +11,3 @@ school_finder:
         - path: "{{ env_var('DBT_RAW_DB', '../.state/schools.duckdb') }}"
           alias: raw
           read_only: true
-      external_root: "{{ env_var('DBT_EXPORT_DIR', '../web/public/data') }}"

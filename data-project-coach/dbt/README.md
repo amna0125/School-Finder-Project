@@ -25,7 +25,9 @@ python scripts/export_lineage.py
 dbt docs generate --profiles-dir . && dbt docs serve --profiles-dir .   # optional: dbt's own lineage site
 ```
 
-dbt writes its own working database to `.state/warehouse.duckdb`; the pipeline database is never changed.
+dbt writes its own working database to `.state/warehouse.duckdb` (bronze views, silver and gold tables); the pipeline
+database is never changed. After each gold table is built it is also copied to `../web/public/data/<model>.parquet`
+for the website (macro `export_parquet`).
 Paths can be overridden with `DBT_RAW_DB`, `DBT_WAREHOUSE`, `DBT_EXPORT_DIR` and `DBT_SALSA_FILE`.
 
 SALSA rule: headline = merit residual (actual minus model-expected merit points) averaged over the latest
