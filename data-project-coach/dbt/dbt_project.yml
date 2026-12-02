@@ -31,6 +31,7 @@ models:
       +materialized: table
     gold:
       +schema: gold
-      # Gold tables are written as Parquet files that the website reads in the browser (DuckDB-WASM).
-      +materialized: external
-      +format: parquet
+      # Gold is stored as tables in the warehouse, then each one is copied out as a Parquet file
+      # that the website reads in the browser (DuckDB-WASM).
+      +materialized: table
+      +post-hook: "{{ export_parquet() }}"

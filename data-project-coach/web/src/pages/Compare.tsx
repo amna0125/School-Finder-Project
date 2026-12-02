@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { CATS, MAXCMP, SVT, SVWHO } from "../lib/constants";
 import { cap, fmt, km, store } from "../lib/format";
 import { useApp } from "../lib/store";
@@ -15,6 +15,14 @@ export function Compare() {
   const [copied, setCopied] = useState(false);
   const travel = store.get<Travel>("travel", "walk");
   const S = cmp.map(id => D.byId.get(id)!).filter(Boolean);
+  const sentinel = useRef<HTMLDivElement>(null);
+  const [stuck, setStuck] = useState(false);
+  useEffect(() => {
+    const el = sentinel.current; if (!el) return;
+    const io = new IntersectionObserver(([e]) => setStuck(!e.isIntersecting && e.boundingClientRect.top < 0));
+    io.observe(el);
+    return () => io.disconnect();
+  }, [S.length >= 2]);
 
   if (S.length < 2) return (
     <section className="wrap sec" style={{ display: "flex", flexDirection: "column", gap: 20, maxWidth: 820 }}>
@@ -39,16 +47,19 @@ export function Compare() {
         </div>
       </section>
 
-      <section className="wrap"><div className="heads" style={{ gridTemplateColumns: `repeat(${S.length}, minmax(0, 1fr))` }}>
+      {/* The school heads stay pinned to the top while scrolling, so the colours and numbers can always be read.
+          Once pinned, they shrink to number and name. */}
+      <div ref={sentinel} aria-hidden="true" />
+      <section className={"wrap cmp-heads" + (stuck ? " stuck" : "")}><div className="heads" style={{ gridTemplateColumns: `repeat(${S.length}, minmax(0, 1fr))` }}>
         {S.map((s, i) => { const d = km(home, s); return (
           <div className="head" key={s.id} style={{ borderTopColor: CMP_INK[i] }}>
             <span className="num" style={{ background: CMP_INK[i] }}>{i + 1}</span>
             <span style={{ display: "flex", flexDirection: "column", gap: 2, minWidth: 0 }}>
-              <a href={"#school-" + s.id} className="serif" style={{ fontSize: 21, lineHeight: 1.05, color: "var(--ink)", textDecoration: "none" }}>{s.name}</a>
-              <span className="small" style={{ fontSize: 13 }}>{cap(s.org)}, {s.grades}, {s.mun}</span>
-              {d != null && <span className="hand" style={{ fontSize: 22, color: "var(--pink-ink)", lineHeight: 1 }}>{tripText(d, travel)}</span>}
+              <a href={"#school-" + s.id} className="serif nm" style={{ color: "var(--ink)", textDecoration: "none" }}>{s.name}</a>
+              <span className="small meta" style={{ fontSize: 13 }}>{cap(s.org)}, {s.grades}, {s.mun}</span>
+              {d != null && <span className="hand meta" style={{ fontSize: 22, color: "var(--pink-ink)", lineHeight: 1 }}>{tripText(d, travel)}</span>}
             </span>
-            <button className="linkbtn" style={{ position: "absolute", right: 10, top: 6, fontSize: 13 }} onClick={() => toggleCmp(s.id)} aria-label={"Remove " + s.name}>Remove</button>
+            <button className="linkbtn meta" style={{ position: "absolute", right: 10, top: 6, fontSize: 13 }} onClick={() => toggleCmp(s.id)} aria-label={"Remove " + s.name}>Remove</button>
           </div>); })}
       </div></section>
 
